@@ -1,0 +1,2617 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ФинПоток — Личный бюджет ✨</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            pastel: {
+              50: '#F5FAFF',
+              100: '#EBF4FF',
+              200: '#D6E9FF',
+              300: '#B8D9FF',
+              400: '#91C2FA',
+              500: '#6AA7F2',
+              600: '#4F8FE0',
+              700: '#3B76C4',
+              800: '#2A5894',
+              900: '#1D3E6B',
+              950: '#142B4A',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #F4F9FF;
+      --border-soft: #D6E9FF;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(at 4% 4%, rgba(145, 194, 250, 0.30) 0px, transparent 48%),
+        radial-gradient(at 96% 12%, rgba(184, 217, 255, 0.38) 0px, transparent 46%),
+        radial-gradient(at 50% 98%, rgba(214, 233, 255, 0.45) 0px, transparent 55%);
+      background-attachment: fixed;
+      color: #142B4A;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Pastel Hero Card */
+    .hero-card {
+      background: linear-gradient(135deg, #5694E6 0%, #7BB4F6 54%, #A9D2FC 100%);
+      box-shadow:
+        0 8px 0 #3E77C4,
+        0 20px 40px -14px rgba(79, 143, 224, 0.42);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+    }
+
+    /* Soft Pastel Glass Card */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border: 2px solid #DCEBFF;
+      box-shadow:
+        0 6px 0 rgba(184, 217, 255, 0.42),
+        0 14px 28px -16px rgba(59, 118, 196, 0.16);
+    }
+
+    .glass-chip {
+      background: rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+    }
+
+    /* Unusual Playful Tactile 3D Buttons */
+    .btn-pop-primary {
+      background: linear-gradient(180deg, #74B0F6 0%, #4F8FE0 100%);
+      color: #FFFFFF;
+      border: 2px solid #3B76C4;
+      border-radius: 18px 26px 18px 26px;
+      box-shadow: 0 5px 0 #3264A8, 0 10px 20px -8px rgba(59, 118, 196, 0.5);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.14s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-pop-primary::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 10px;
+      right: 10px;
+      height: 36%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.42), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+    .btn-pop-primary:hover {
+      transform: translateY(-2px) rotate(-0.8deg);
+      box-shadow: 0 7px 0 #3264A8, 0 14px 24px -10px rgba(59, 118, 196, 0.55);
+      filter: brightness(1.03);
+    }
+    .btn-pop-primary:active {
+      transform: translateY(3px) rotate(0deg);
+      box-shadow: 0 2px 0 #3264A8, 0 4px 10px -4px rgba(59, 118, 196, 0.45);
+    }
+
+    .btn-pop-white {
+      background: #FFFFFF;
+      color: #1D3E6B;
+      border: 2px solid #B8D9FF;
+      border-radius: 22px 14px 22px 14px;
+      box-shadow: 0 4px 0 #B8D9FF;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+    .btn-pop-white:hover {
+      background: #F5FAFF;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #9AC7FA;
+    }
+    .btn-pop-white:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #9AC7FA;
+    }
+
+    .btn-pop-soft {
+      background: #EBF4FF;
+      color: #1D3E6B;
+      border: 2px solid #C6E0FF;
+      border-radius: 20px;
+      box-shadow: 0 4px 0 #C6E0FF;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+    .btn-pop-soft:hover {
+      background: #DCEBFF;
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 0 #A9D0FA;
+    }
+    .btn-pop-soft:active {
+      transform: translateY(2px) scale(0.99);
+      box-shadow: 0 1px 0 #A9D0FA;
+    }
+
+    .btn-pop-reward {
+      background: linear-gradient(180deg, #9AD0FF 0%, #5B9BEC 100%);
+      color: #FFFFFF;
+      border: 2px solid #3B76C4;
+      border-radius: 999px;
+      box-shadow: 0 4px 0 #2D5EA0;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+    }
+    .btn-pop-reward:hover {
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 6px 0 #2D5EA0;
+    }
+    .btn-pop-reward:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #2D5EA0;
+    }
+
+    .tab-pill {
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+      border: 2px solid transparent;
+    }
+    .tab-pill:hover:not(.active) {
+      background: #FFFFFF;
+      border-color: #D6E9FF;
+      transform: translateY(-1px);
+    }
+    .tab-pill.active {
+      background: linear-gradient(180deg, #74B0F6 0%, #4F8FE0 100%);
+      color: #FFFFFF;
+      border-color: #3B76C4;
+      box-shadow: 0 4px 0 #3264A8;
+      transform: translateY(-1px);
+    }
+
+    .soft-hover {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .soft-hover:hover {
+      transform: translateY(-2px);
+      border-color: #91C2FA;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+
+    @keyframes gentlePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .badge-pulse { animation: gentlePulse 1.9s ease-in-out infinite; }
+  </style>
+</head>
+<body class="font-sans min-h-screen text-pastel-950">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/88 backdrop-blur-md border-b-2 border-pastel-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pastel-400 to-pastel-600 border-2 border-pastel-700/40 shadow-[0_3px_0_#3B76C4] flex items-center justify-center text-lg shrink-0 select-none">
+          💸
+        </div>
+        <div class="min-w-0">
+          <div id="brandName" class="font-extrabold text-base sm:text-lg tracking-tight text-pastel-950 leading-none truncate">ФинПоток</div>
+          <div id="brandSub" class="text-[11px] text-pastel-700 font-semibold hidden sm:block mt-0.5">Бюджет и награды ✨</div>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden lg:flex items-center gap-1.5 bg-pastel-100 p-1.5 rounded-2xl border-2 border-pastel-200" aria-label="Навигация">
+        <button data-tab="dashboard" class="tab-btn tab-pill active px-3.5 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+          <span>🏠</span> <span data-i18n="nav_dashboard">Обзор</span>
+        </button>
+        <button data-tab="transactions" class="tab-btn tab-pill px-3.5 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+          <span>🧾</span> <span data-i18n="nav_transactions">Операции</span>
+        </button>
+        <button data-tab="purchases" class="tab-btn tab-pill px-3.5 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+          <span>🛍️</span> <span data-i18n="nav_purchases">Покупки</span>
+        </button>
+        <button data-tab="analytics" class="tab-btn tab-pill px-3.5 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+          <span>📊</span> <span data-i18n="nav_analytics">Аналитика</span>
+        </button>
+        <button data-tab="rewards" class="tab-btn tab-pill px-3.5 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer relative">
+          <span>🏆</span> <span data-i18n="nav_rewards">Награды</span>
+          <span id="navRewardDot" class="hidden w-2.5 h-2.5 rounded-full bg-white border-2 border-pastel-700 badge-pulse"></span>
+        </button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Language Switcher RU / UZ -->
+        <div class="flex items-center bg-pastel-100 border-2 border-pastel-200 rounded-xl p-0.5 text-[11px] font-extrabold">
+          <button type="button" data-lang="ru" class="lang-btn px-2 py-1 rounded-lg transition cursor-pointer bg-white text-pastel-900 shadow-sm">RU</button>
+          <button type="button" data-lang="uz" class="lang-btn px-2 py-1 rounded-lg transition cursor-pointer text-pastel-700">UZ</button>
+        </div>
+
+        <select id="currencySelect" aria-label="Currency" class="bg-pastel-100 border-2 border-pastel-200 text-pastel-900 text-xs font-bold rounded-xl px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-pastel-400 cursor-pointer">
+          <option value="UZS">UZS</option>
+          <option value="USD">USD</option>
+          <option value="RUB">RUB</option>
+          <option value="EUR">EUR</option>
+        </select>
+
+        <button id="openAddBtn" class="btn-pop-primary text-xs sm:text-sm font-extrabold px-3.5 sm:px-4 py-1.5 sm:py-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+          <span>➕</span>
+          <span data-i18n="btn_add" class="hidden sm:inline">Добавить</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile/Tablet Nav -->
+    <div class="lg:hidden border-t border-pastel-200 bg-white/95 px-3 py-2 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-1.5 min-w-max">
+        <button data-tab="dashboard" class="tab-btn tab-pill active px-3 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+          <span>🏠</span> <span data-i18n="nav_dashboard">Обзор</span>
+        </button>
+        <button data-tab="transactions" class="tab-btn tab-pill px-3 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+          <span>🧾</span> <span data-i18n="nav_transactions">Операции</span>
+        </button>
+        <button data-tab="purchases" class="tab-btn tab-pill px-3 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+          <span>🛍️</span> <span data-i18n="nav_purchases">Покупки</span>
+        </button>
+        <button data-tab="analytics" class="tab-btn tab-pill px-3 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+          <span>📊</span> <span data-i18n="nav_analytics">Аналитика</span>
+        </button>
+        <button data-tab="rewards" class="tab-btn tab-pill px-3 py-1.5 rounded-xl text-xs font-bold text-pastel-900 whitespace-nowrap flex items-center gap-1.5 cursor-pointer">
+          <span>🏆</span> <span data-i18n="nav_rewards">Награды</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-16 space-y-5">
+
+    <!-- Demo Banner -->
+    <div id="demoBanner" class="hidden rounded-2xl bg-white border-2 border-pastel-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm text-pastel-900 font-medium">
+        <span class="text-lg">✨</span>
+        <span data-i18n="demo_banner_text">Загружены <strong>примеры записей</strong>, чтобы вы сразу увидели графики и награды. Всё сохраняется в браузере!</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="clearDemoBtn" class="btn-pop-soft text-xs font-bold px-3 py-1.5 cursor-pointer" data-i18n="demo_clear">
+          Очистить и начать с нуля
+        </button>
+        <button id="dismissBannerBtn" aria-label="Close" class="text-pastel-700 hover:text-pastel-950 p-1 rounded-lg hover:bg-pastel-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Period, Level & Utility Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center bg-white border-2 border-pastel-200 rounded-2xl p-1 shadow-sm">
+          <button data-period="month" class="period-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer bg-pastel-500 text-white" data-i18n="period_month">Месяц</button>
+          <button data-period="week" class="period-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer text-pastel-900 hover:bg-pastel-100" data-i18n="period_week">7 дней</button>
+          <button data-period="all" class="period-btn px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer text-pastel-900 hover:bg-pastel-100" data-i18n="period_all">Всё</button>
+        </div>
+        <span id="periodLabel" class="text-xs font-bold text-pastel-700 px-1.5">Декабрь 2026</span>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="headerRewardPill" data-goto="rewards" class="btn-pop-white text-xs font-extrabold px-3 py-1.5 flex items-center gap-1.5 cursor-pointer">
+          <span>🏆</span>
+          <span id="headerLevelText">Lv.1</span>
+          <span class="text-pastel-600">•</span>
+          <span id="headerXpText" class="text-pastel-700">0 XP</span>
+        </button>
+        <button id="openLimitBtn" class="btn-pop-white text-xs font-bold px-3 py-1.5 flex items-center gap-1.5 cursor-pointer">
+          <span>🎯</span> <span data-i18n="btn_limit">Лимит</span>
+        </button>
+        <button id="exportCsvBtn" class="btn-pop-white text-xs font-bold px-3 py-1.5 flex items-center gap-1.5 cursor-pointer">
+          <span>📥</span> <span>CSV</span>
+        </button>
+        <button id="openAuthBtn" class="btn-pop-white text-xs font-extrabold px-3 py-1.5 flex items-center gap-1.5 cursor-pointer">
+          <span id="authBtnIcon">☁️</span> <span id="authBtnText">Вход</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-5 animate-pop">
+      <!-- Hero Balance Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Main Pastel Blue Card -->
+        <div class="lg:col-span-7 hero-card rounded-[28px] p-6 sm:p-7 text-white relative overflow-hidden flex flex-col justify-between min-h-[250px]">
+          <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-25" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,215 C140,145 290,260 440,190 C520,152 570,175 600,158 L600,300 L0,300 Z" fill="#FFFFFF" />
+            <circle cx="520" cy="48" r="92" fill="#FFFFFF" opacity="0.55" />
+            <circle cx="455" cy="240" r="60" fill="#EBF4FF" opacity="0.6" />
+          </svg>
+
+          <div class="relative z-10 flex items-start justify-between gap-4">
+            <div>
+              <div class="text-xs uppercase tracking-wider text-white/90 font-bold flex items-center gap-1.5">
+                <span>💙</span> <span data-i18n="hero_balance_label">Текущий остаток</span>
+              </div>
+              <div id="heroBalance" class="text-3xl sm:text-4xl font-black tracking-tight mt-2 tabular-nums drop-shadow-sm">0 сум</div>
+              <div id="heroSubtitle" class="text-xs sm:text-sm text-white/90 font-medium mt-1" data-i18n="hero_period_sub">За выбранный период</div>
+            </div>
+            <div class="glass-chip rounded-2xl px-3.5 py-2 text-right shrink-0">
+              <div class="text-[11px] text-white font-semibold" data-i18n="hero_savings_rate">Сбережения</div>
+              <div id="savingsRate" class="text-lg font-black tabular-nums">0%</div>
+            </div>
+          </div>
+
+          <!-- Monthly Limit Progress -->
+          <div class="relative z-10 mt-6 pt-5 border-t border-white/30">
+            <div class="flex items-center justify-between text-xs font-bold text-white mb-2">
+              <span data-i18n="limit_label">Лимит трат на месяц</span>
+              <span id="limitProgressNumbers" class="tabular-nums">0 / 0 сум</span>
+            </div>
+            <div class="w-full h-3 bg-white/30 rounded-full overflow-hidden p-0.5">
+              <div id="limitProgressBar" class="h-full bg-white rounded-full transition-all duration-500 shadow-sm" style="width: 0%;"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-3.5 text-xs text-white/95 font-semibold">
+              <span id="limitStatusText">—</span>
+              <button id="quickAddExpenseBtn" class="btn-pop-white text-xs font-extrabold px-3.5 py-1.5 flex items-center gap-1.5 cursor-pointer">
+                <span>🛍️</span> <span data-i18n="btn_log_purchase">Записать покупку</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Earned & Spent Stacked Cards -->
+        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+          <div class="glass-card soft-hover rounded-[26px] p-5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-xs font-extrabold text-pastel-700 uppercase tracking-wide">
+                <span class="text-base">💰</span>
+                <span data-i18n="card_earned">Заработано</span>
+              </div>
+              <div id="totalIncome" class="text-2xl sm:text-3xl font-black text-pastel-950 mt-2 tabular-nums truncate">0 сум</div>
+              <div id="incomeCountText" class="text-xs text-pastel-700 font-semibold mt-1">0</div>
+            </div>
+            <button id="quickAddIncomeBtn" class="btn-pop-soft shrink-0 font-extrabold text-xs px-3.5 py-2 flex items-center gap-1 cursor-pointer">
+              <span>➕</span> <span data-i18n="btn_income">Доход</span>
+            </button>
+          </div>
+
+          <div class="glass-card soft-hover rounded-[26px] p-5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-xs font-extrabold text-pastel-800 uppercase tracking-wide">
+                <span class="text-base">💸</span>
+                <span data-i18n="card_spent">Потрачено</span>
+              </div>
+              <div id="totalExpense" class="text-2xl sm:text-3xl font-black text-pastel-950 mt-2 tabular-nums truncate">0 сум</div>
+              <div id="expenseCountText" class="text-xs text-pastel-700 font-semibold mt-1">0</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[11px] text-pastel-700 font-semibold" data-i18n="avg_check">Средний чек</div>
+              <div id="avgPurchase" class="text-sm font-black text-pastel-950 tabular-nums mt-0.5">0 сум</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick One-Tap Add Strip (Simplified Usage!) -->
+      <div class="glass-card rounded-[26px] p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="text-sm font-extrabold text-pastel-950 flex items-center gap-1.5">
+            <span>⚡</span> <span data-i18n="quick_title">Быстрое добавление в один клик</span>
+          </div>
+          <span class="text-[11px] font-semibold text-pastel-700" data-i18n="quick_hint">Нажмите кнопку — останется ввести сумму</span>
+        </div>
+        <div id="quickPresetsRow" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1.5 pt-0.5"></div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 glass-card rounded-[26px] p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-pastel-950" data-i18n="chart_donut_title">На что ушли деньги</h2>
+              <p class="text-xs text-pastel-700 font-medium" data-i18n="chart_donut_sub">По категориям</p>
+            </div>
+            <button data-goto="analytics" class="btn-pop-soft text-[11px] font-bold px-2.5 py-1 cursor-pointer">
+              <span data-i18n="btn_more">Подробнее</span> →
+            </button>
+          </div>
+          <div class="relative h-64">
+            <canvas id="dashDonutChart"></canvas>
+            <div id="dashDonutEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center text-pastel-700">
+              <span class="text-3xl mb-1">🍩</span>
+              <span class="text-xs font-bold" data-i18n="empty_donut">Пока нет расходов</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 glass-card rounded-[26px] p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-pastel-950" data-i18n="chart_flow_title">Доходы и расходы</h2>
+              <p class="text-xs text-pastel-700 font-medium" data-i18n="chart_flow_sub">Динамика по дням</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-bold">
+              <span class="flex items-center gap-1.5 text-pastel-700"><span class="w-2.5 h-2.5 rounded-full bg-pastel-400"></span><span data-i18n="legend_income">Доход</span></span>
+              <span class="flex items-center gap-1.5 text-pastel-950"><span class="w-2.5 h-2.5 rounded-full bg-pastel-800"></span><span data-i18n="legend_expense">Расход</span></span>
+            </div>
+          </div>
+          <div class="relative h-64">
+            <canvas id="dashFlowChart"></canvas>
+            <div id="dashFlowEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center text-pastel-700">
+              <span class="text-3xl mb-1">📈</span>
+              <span class="text-xs font-bold" data-i18n="empty_flow">Добавьте записи для графика</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Purchases & Top Categories -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-card rounded-[26px] p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-pastel-950" data-i18n="recent_title">Недавние покупки 🛍️</h2>
+              <p class="text-xs text-pastel-700 font-medium" data-i18n="recent_sub">Что и где вы купили</p>
+            </div>
+            <button data-goto="purchases" class="btn-pop-soft text-[11px] font-bold px-2.5 py-1 cursor-pointer">
+              <span data-i18n="btn_all_purchases">Все покупки</span> →
+            </button>
+          </div>
+          <div id="recentPurchasesList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card rounded-[26px] p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-pastel-950" data-i18n="top_cats_title">Топ категорий 📌</h2>
+              <p class="text-xs text-pastel-700 font-medium" data-i18n="top_cats_sub">Крупные статьи трат</p>
+            </div>
+          </div>
+          <div id="topCategoriesList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: TRANSACTIONS -->
+    <section id="view-transactions" class="hidden space-y-4 animate-pop">
+      <div class="glass-card rounded-[26px] p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-pastel-950" data-i18n="tx_title">Все операции 🧾</h2>
+            <p class="text-xs text-pastel-700 font-medium" data-i18n="tx_sub">Полная история доходов и расходов</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:flex-none sm:w-56">
+              <i data-lucide="search" class="w-4 h-4 text-pastel-600 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="txSearchInput" type="text" data-i18n-placeholder="search_tx" placeholder="Поиск..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-pastel-50 border-2 border-pastel-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pastel-400 text-pastel-950" />
+            </div>
+            <select id="txTypeFilter" class="bg-pastel-50 border-2 border-pastel-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-pastel-900 focus:outline-none focus:ring-2 focus:ring-pastel-400">
+              <option value="all" data-i18n="filter_all_types">Все типы</option>
+              <option value="income" data-i18n="filter_income">Доходы</option>
+              <option value="expense" data-i18n="filter_expense">Расходы</option>
+            </select>
+            <select id="txCategoryFilter" class="bg-pastel-50 border-2 border-pastel-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-pastel-900 focus:outline-none focus:ring-2 focus:ring-pastel-400"></select>
+          </div>
+        </div>
+
+        <div id="txSummaryStrip" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+        <div id="transactionsList" class="divide-y divide-pastel-100"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: PURCHASES -->
+    <section id="view-purchases" class="hidden space-y-4 animate-pop">
+      <div class="glass-card rounded-[26px] p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-pastel-950" data-i18n="purchases_title">Что я купил 🛍️</h2>
+            <p class="text-xs text-pastel-700 font-medium" data-i18n="purchases_sub">Карточки покупок с ценами и магазинами</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:flex-none sm:w-56">
+              <i data-lucide="search" class="w-4 h-4 text-pastel-600 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="purchaseSearchInput" type="text" data-i18n-placeholder="search_purchase" placeholder="Товар или магазин..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-pastel-50 border-2 border-pastel-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pastel-400 text-pastel-950" />
+            </div>
+            <button id="addPurchaseViewBtn" class="btn-pop-primary text-xs sm:text-sm font-bold px-3.5 py-2 flex items-center gap-1.5 cursor-pointer">
+              <span>➕</span> <span data-i18n="btn_new_purchase">Новая покупка</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="purchaseCatChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1.5"></div>
+        <div id="purchasesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: ANALYTICS -->
+    <section id="view-analytics" class="hidden space-y-5 animate-pop">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="glass-card rounded-[24px] p-5">
+          <div class="text-xs font-extrabold text-pastel-700 uppercase">🥇 <span data-i18n="stat_max_label">Крупная покупка</span></div>
+          <div id="statMaxPurchase" class="text-xl font-black text-pastel-950 mt-1.5 tabular-nums">—</div>
+          <div id="statMaxPurchaseName" class="text-xs text-pastel-700 font-medium mt-1 truncate">—</div>
+        </div>
+        <div class="glass-card rounded-[24px] p-5">
+          <div class="text-xs font-extrabold text-pastel-700 uppercase">📌 <span data-i18n="stat_top_label">Главная категория</span></div>
+          <div id="statTopCat" class="text-xl font-black text-pastel-950 mt-1.5">—</div>
+          <div id="statTopCatVal" class="text-xs text-pastel-700 font-medium mt-1 tabular-nums">—</div>
+        </div>
+        <div class="glass-card rounded-[24px] p-5">
+          <div class="text-xs font-extrabold text-pastel-700 uppercase">📅 <span data-i18n="stat_avg_label">Средний расход в день</span></div>
+          <div id="statAvgDaily" class="text-xl font-black text-pastel-950 mt-1.5 tabular-nums">0 сум</div>
+          <div id="statDaysCount" class="text-xs text-pastel-700 font-medium mt-1">—</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card rounded-[26px] p-5 sm:p-6">
+          <h3 class="text-base font-extrabold text-pastel-950" data-i18n="analytics_bar_title">Расходы по категориям</h3>
+          <p class="text-xs text-pastel-700 font-medium mb-4" data-i18n="analytics_bar_sub">Сравнение сумм</p>
+          <div class="relative h-72">
+            <canvas id="analyticsBarChart"></canvas>
+          </div>
+        </div>
+        <div class="glass-card rounded-[26px] p-5 sm:p-6">
+          <h3 class="text-base font-extrabold text-pastel-950" data-i18n="analytics_pie_title">Структура бюджета</h3>
+          <p class="text-xs text-pastel-700 font-medium mb-4" data-i18n="analytics_pie_sub">Баланс доходов и расходов</p>
+          <div class="relative h-72">
+            <canvas id="analyticsPieChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: REWARDS & MISSIONS -->
+    <section id="view-rewards" class="hidden space-y-5 animate-pop">
+      <!-- Level Banner -->
+      <div class="hero-card rounded-[28px] p-6 sm:p-7 text-white relative overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-3xl bg-white/25 border-2 border-white/60 flex items-center justify-center text-3xl shrink-0">
+              🏆
+            </div>
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-white/90" data-i18n="rewards_banner_sub">Ваш прогресс экономии</div>
+              <div id="rewardsLevelHeadline" class="text-2xl sm:text-3xl font-black mt-0.5">Уровень 1 • Новичок</div>
+              <div id="rewardsXpSummary" class="text-xs sm:text-sm font-semibold text-white/90 mt-0.5">0 XP • 0 / 7 наград</div>
+            </div>
+          </div>
+          <div class="glass-chip rounded-2xl px-4 py-2.5 text-center shrink-0">
+            <div class="text-[11px] font-semibold text-white/90" data-i18n="rewards_ready_label">Готово к получению</div>
+            <div id="rewardsReadyCount" class="text-2xl font-black">0</div>
+          </div>
+        </div>
+        <div class="mt-5 relative z-10">
+          <div class="flex justify-between text-xs font-bold text-white/95 mb-1.5">
+            <span id="rewardsNextLevelLabel">До следующего уровня</span>
+            <span id="rewardsXpBarText">0 / 200 XP</span>
+          </div>
+          <div class="w-full h-3.5 bg-white/30 rounded-full overflow-hidden p-0.5">
+            <div id="rewardsXpBar" class="h-full bg-white rounded-full transition-all duration-500" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Missions Grid -->
+      <div class="space-y-3">
+        <h2 class="text-lg font-extrabold text-pastel-950 flex items-center gap-2">
+          <span>🎯</span> <span data-i18n="missions_heading">Задания и награды</span>
+        </h2>
+        <div id="missionsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Add / Edit Transaction Modal (Simplified!) -->
+  <div id="txModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-pastel-950/35 backdrop-blur-sm">
+    <div class="bg-white rounded-[28px] w-full max-w-md shadow-2xl border-2 border-pastel-200 overflow-hidden animate-pop">
+      <div class="px-6 py-4 bg-gradient-to-r from-pastel-500 to-pastel-400 text-white flex items-center justify-between">
+        <h3 id="txModalTitle" class="font-extrabold text-base flex items-center gap-2">✨ Новая запись</h3>
+        <button id="closeTxModal" aria-label="Close" class="p-1.5 rounded-xl hover:bg-white/25 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="txForm" class="p-5 sm:p-6 space-y-4">
+        <input type="hidden" id="txId" />
+
+        <!-- Type Switcher -->
+        <div class="grid grid-cols-2 gap-2 bg-pastel-100 p-1.5 rounded-2xl border-2 border-pastel-200">
+          <button type="button" data-tx-type="expense" id="btnTypeExpense" class="py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-pastel-800 text-white shadow-[0_3px_0_#1D3E6B]">
+            💸 Расход
+          </button>
+          <button type="button" data-tx-type="income" id="btnTypeIncome" class="py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer text-pastel-900">
+            💰 Доход
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="txAmount" class="block text-xs font-extrabold text-pastel-900 mb-1" data-i18n="lbl_amount">Сумма</label>
+            <input id="txAmount" type="number" step="any" min="0.01" required placeholder="50000" class="w-full px-3.5 py-2.5 rounded-2xl bg-pastel-50 border-2 border-pastel-200 text-base font-black text-pastel-950 tabular-nums focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+          </div>
+          <div>
+            <label for="txDate" class="block text-xs font-extrabold text-pastel-900 mb-1" data-i18n="lbl_date">Дата</label>
+            <input id="txDate" type="date" required class="w-full px-3 py-2.5 rounded-2xl bg-pastel-50 border-2 border-pastel-200 text-sm font-bold text-pastel-950 focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+          </div>
+        </div>
+
+        <div>
+          <label for="txTitle" id="txTitleLabel" class="block text-xs font-extrabold text-pastel-900 mb-1">Что купили?</label>
+          <input id="txTitle" type="text" required placeholder="Например: Кофе, продукты, такси..." class="w-full px-3.5 py-2.5 rounded-2xl bg-pastel-50 border-2 border-pastel-200 text-sm font-semibold text-pastel-950 focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-pastel-900 mb-1.5" data-i18n="lbl_category">Категория</label>
+          <div id="modalCategoryGrid" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Collapsible Extra Details for Simplicity -->
+        <div>
+          <button type="button" id="toggleExtraBtn" class="text-xs font-bold text-pastel-700 hover:text-pastel-950 flex items-center gap-1 cursor-pointer">
+            <span>➕</span> <span id="toggleExtraText">Добавить магазин или заметку (необязательно)</span>
+          </button>
+          <div id="extraDetailsWrap" class="hidden mt-3 space-y-3 p-3.5 rounded-2xl bg-pastel-50 border-2 border-pastel-100">
+            <div id="purchaseExtraFields" class="grid grid-cols-3 gap-2.5">
+              <div class="col-span-2">
+                <label for="txStore" class="block text-[11px] font-bold text-pastel-900 mb-1" data-i18n="lbl_store">Магазин / место</label>
+                <input id="txStore" type="text" data-i18n-placeholder="ph_store" placeholder="Корзинка, Uzum..." class="w-full px-3 py-2 rounded-xl bg-white border border-pastel-200 text-xs text-pastel-950 focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+              </div>
+              <div>
+                <label for="txQty" class="block text-[11px] font-bold text-pastel-900 mb-1" data-i18n="lbl_qty">Кол-во</label>
+                <input id="txQty" type="text" data-i18n-placeholder="ph_qty" placeholder="1 шт" class="w-full px-3 py-2 rounded-xl bg-white border border-pastel-200 text-xs text-pastel-950 focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+              </div>
+            </div>
+            <div>
+              <label for="txNote" class="block text-[11px] font-bold text-pastel-900 mb-1" data-i18n="lbl_note">Заметка</label>
+              <input id="txNote" type="text" data-i18n-placeholder="ph_note" placeholder="Комментарий..." class="w-full px-3 py-2 rounded-xl bg-white border border-pastel-200 text-xs text-pastel-950 focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" id="cancelTxBtn" class="btn-pop-white px-4 py-2 text-xs sm:text-sm font-bold cursor-pointer" data-i18n="btn_cancel">Отмена</button>
+          <button type="submit" id="saveTxBtn" class="btn-pop-primary px-5 py-2 text-xs sm:text-sm font-extrabold cursor-pointer" data-i18n="btn_save">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Monthly Limit Modal -->
+  <div id="limitModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-pastel-950/35 backdrop-blur-sm">
+    <div class="bg-white rounded-[28px] w-full max-w-sm shadow-2xl border-2 border-pastel-200 overflow-hidden animate-pop">
+      <div class="px-6 py-4 bg-gradient-to-r from-pastel-500 to-pastel-400 text-white flex items-center justify-between">
+        <h3 class="font-extrabold text-base">🎯 <span data-i18n="limit_modal_title">Лимит трат на месяц</span></h3>
+        <button id="closeLimitModal" aria-label="Close" class="p-1 rounded-lg hover:bg-white/25 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="limitForm" class="p-6 space-y-4">
+        <p class="text-xs text-pastel-800 font-medium" data-i18n="limit_modal_desc">Укажите комфортную сумму расходов на месяц — это поможет получать награды за экономию!</p>
+        <div>
+          <label for="limitInput" class="block text-xs font-extrabold text-pastel-900 mb-1"><span data-i18n="limit_modal_input">Сумма лимита</span> (<span id="limitCurrLabel">сум</span>)</label>
+          <input id="limitInput" type="number" step="any" min="0" required class="w-full px-3.5 py-2.5 rounded-2xl bg-pastel-50 border-2 border-pastel-200 text-base font-black text-pastel-950 tabular-nums focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancelLimitBtn" class="btn-pop-white px-4 py-2 text-xs font-bold cursor-pointer" data-i18n="btn_cancel">Отмена</button>
+          <button type="submit" class="btn-pop-primary px-5 py-2 text-xs font-extrabold cursor-pointer" data-i18n="btn_save">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-pastel-950/35 backdrop-blur-sm">
+    <div class="bg-white rounded-[28px] w-full max-w-xs shadow-2xl border-2 border-pastel-200 p-6 space-y-4 animate-pop">
+      <div class="w-12 h-12 rounded-2xl bg-pastel-100 text-2xl flex items-center justify-center">🤔</div>
+      <div>
+        <h3 id="confirmTitle" class="font-extrabold text-base text-pastel-950">Подтверждение</h3>
+        <p id="confirmMessage" class="text-xs text-pastel-800 mt-1 font-medium">Вы уверены?</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="confirmCancelBtn" class="btn-pop-white px-4 py-2 text-xs font-bold cursor-pointer" data-i18n="btn_cancel">Отмена</button>
+        <button id="confirmOkBtn" class="btn-pop-primary px-4 py-2 text-xs font-extrabold cursor-pointer" data-i18n="btn_confirm">Да</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Category Modal -->
+  <div id="catModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-pastel-950/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[28px] w-full max-w-sm shadow-2xl border-2 border-pastel-200 overflow-hidden animate-pop">
+      <div class="px-6 py-4 bg-gradient-to-r from-pastel-500 to-pastel-400 text-white flex items-center justify-between">
+        <h3 id="catModalTitle" class="font-extrabold text-base">➕ Новая категория</h3>
+        <button type="button" id="closeCatModal" aria-label="Close" class="p-1 rounded-lg hover:bg-white/25 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="catForm" class="p-5 space-y-4">
+        <div>
+          <label for="catNameInput" id="catNameLabel" class="block text-xs font-extrabold text-pastel-900 mb-1">Название категории</label>
+          <input id="catNameInput" type="text" required maxlength="28" placeholder="Например: Косметика, Спорт, Учёба..." class="w-full px-3.5 py-2.5 rounded-2xl bg-pastel-50 border-2 border-pastel-200 text-sm font-bold text-pastel-950 focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+        </div>
+
+        <div>
+          <label id="catEmojiLabel" class="block text-xs font-extrabold text-pastel-900 mb-1.5">Смайлик</label>
+          <div id="catEmojiPicker" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <input id="catEmojiInput" type="text" maxlength="4" placeholder="✨" class="w-20 px-3 py-1.5 rounded-xl bg-pastel-50 border-2 border-pastel-200 text-center text-base focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+        </div>
+
+        <div>
+          <label id="catColorLabel" class="block text-xs font-extrabold text-pastel-900 mb-1.5">Цвет на колесе</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="catColorSwatches" class="flex flex-wrap gap-1.5"></div>
+            <input id="catColorInput" type="color" value="#F25F5C" title="Выбрать свой цвет" class="w-8 h-8 rounded-lg border-2 border-pastel-200 cursor-pointer bg-white p-0.5" />
+          </div>
+        </div>
+
+        <div id="customCatListWrap" class="hidden pt-2 border-t-2 border-pastel-100">
+          <div id="customCatListTitle" class="text-[11px] font-bold text-pastel-700 mb-1.5">Ваши категории</div>
+          <div id="customCatList" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="cancelCatBtn" class="btn-pop-white px-4 py-2 text-xs font-bold cursor-pointer">Отмена</button>
+          <button type="submit" id="saveCatBtn" class="btn-pop-primary px-5 py-2 text-xs font-extrabold cursor-pointer">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cloud Sync / Auth Modal -->
+  <div id="authModal" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4 bg-pastel-950/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[28px] w-full max-w-sm shadow-2xl border-2 border-pastel-200 overflow-hidden animate-pop">
+      <div class="px-6 py-4 bg-gradient-to-r from-pastel-500 to-pastel-400 text-white flex items-center justify-between">
+        <h3 id="authModalTitle" class="font-extrabold text-base">☁️ Облачная синхронизация</h3>
+        <button type="button" id="closeAuthModal" aria-label="Close" class="p-1 rounded-lg hover:bg-white/25 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Signed Out Form -->
+      <div id="authSignedOutView" class="p-5 space-y-4">
+        <p id="authIntroText" class="text-xs text-pastel-800 font-medium">Войдите или создайте аккаунт, чтобы ваши записи, категории и награды синхронизировались между всеми устройствами.</p>
+        <div class="grid grid-cols-2 gap-1.5 bg-pastel-100 p-1 rounded-2xl border-2 border-pastel-200">
+          <button type="button" id="authTabLogin" class="py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer bg-white text-pastel-900 shadow-sm">Вход</button>
+          <button type="button" id="authTabSignup" class="py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer text-pastel-700">Регистрация</button>
+        </div>
+        <form id="authForm" class="space-y-3">
+          <div>
+            <label for="authEmail" id="authEmailLabel" class="block text-xs font-extrabold text-pastel-900 mb-1">Email</label>
+            <input id="authEmail" type="email" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-2xl bg-pastel-50 border-2 border-pastel-200 text-sm font-semibold text-pastel-950 focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+          </div>
+          <div>
+            <label for="authPassword" id="authPasswordLabel" class="block text-xs font-extrabold text-pastel-900 mb-1">Пароль</label>
+            <input id="authPassword" type="password" required minlength="6" placeholder="Минимум 6 символов" class="w-full px-3.5 py-2.5 rounded-2xl bg-pastel-50 border-2 border-pastel-200 text-sm font-semibold text-pastel-950 focus:outline-none focus:ring-2 focus:ring-pastel-400" />
+          </div>
+          <div id="authMsg" class="hidden text-xs font-bold rounded-xl px-3 py-2"></div>
+          <button type="submit" id="authSubmitBtn" class="btn-pop-primary w-full py-2.5 text-sm font-extrabold cursor-pointer">Войти</button>
+        </form>
+      </div>
+
+      <!-- Signed In View -->
+      <div id="authSignedInView" class="hidden p-5 space-y-4">
+        <div class="rounded-2xl bg-pastel-50 border-2 border-pastel-200 p-4 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white border-2 border-pastel-100 text-2xl flex items-center justify-center shrink-0">👤</div>
+          <div class="min-w-0">
+            <div id="authUserEmail" class="text-sm font-extrabold text-pastel-950 truncate">user@example.com</div>
+            <div id="authSyncStatus" class="text-[11px] font-bold text-pastel-700 mt-0.5">✅ Синхронизировано</div>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <button type="button" id="syncNowBtn" class="btn-pop-primary w-full py-2.5 text-xs sm:text-sm font-extrabold cursor-pointer">🔄 Синхронизировать сейчас</button>
+          <button type="button" id="authLogoutBtn" class="btn-pop-white w-full py-2 text-xs font-bold cursor-pointer">🚪 Выйти из аккаунта</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-pastel-900 text-white border-2 border-pastel-400 text-xs sm:text-sm font-bold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 animate-pop">
+    <span id="toastEmoji">✨</span>
+    <span id="toastText">Готово</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'finpotok_pastel_v2';
+      const TODAY = '2026-12-17';
+      const SUPABASE_URL = 'https://rphqqcjvzjsaszavbysh.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_X5lGVPL_WPRR48lUqad6nw_DBIJUoMo';
+      let sbClient = null;
+      let currentUser = null;
+      let authMode = 'login';
+      let syncTimer = null;
+      let isSyncing = false;
+
+      const CURRENCIES = {
+        UZS: { symbolRu: 'сум', symbolUz: "so'm", after: true },
+        USD: { symbolRu: '$', symbolUz: '$', after: false },
+        RUB: { symbolRu: '₽', symbolUz: '₽', after: true },
+        EUR: { symbolRu: '€', symbolUz: '€', after: false }
+      };
+
+      const I18N = {
+        ru: {
+          page_title: 'ФинПоток — Личный бюджет ✨',
+          brand_name: 'ФинПоток',
+          brand_sub: 'Бюджет и награды ✨',
+          nav_dashboard: 'Обзор',
+          nav_transactions: 'Операции',
+          nav_purchases: 'Покупки',
+          nav_analytics: 'Аналитика',
+          nav_rewards: 'Награды',
+          btn_add: 'Добавить',
+          demo_banner_text: 'Загружены <strong>примеры записей</strong>, чтобы вы сразу увидели графики и награды. Всё сохраняется в браузере!',
+          demo_clear: 'Начать с нуля',
+          period_month: 'Месяц',
+          period_week: '7 дней',
+          period_all: 'Всё',
+          period_label_month: 'Декабрь 2026',
+          period_label_week: 'Последние 7 дней',
+          period_label_all: 'За всё время',
+          btn_limit: 'Лимит',
+          hero_balance_label: 'Текущий остаток',
+          hero_period_sub: 'За выбранный период',
+          hero_savings_rate: 'Сбережения',
+          limit_label: 'Лимит трат на месяц',
+          limit_not_set: 'Лимит не задан',
+          limit_hint: 'Нажмите «Лимит», чтобы задать цель 🎯',
+          limit_over: (v) => `Превышение на ${v} 😅`,
+          limit_left: (v, p) => `Осталось в лимите: ${v} (${p}%) 👍`,
+          btn_log_purchase: 'Записать покупку',
+          card_earned: 'Заработано',
+          card_spent: 'Потрачено',
+          btn_income: 'Доход',
+          avg_check: 'Средний чек',
+          quick_title: 'Быстрое добавление в один клик',
+          quick_hint: 'Нажмите кнопку — останется ввести сумму',
+          chart_donut_title: 'На что ушли деньги',
+          chart_donut_sub: 'По категориям',
+          btn_more: 'Подробнее',
+          empty_donut: 'Пока нет расходов',
+          chart_flow_title: 'Доходы и расходы',
+          chart_flow_sub: 'Динамика по дням',
+          legend_income: 'Доход',
+          legend_expense: 'Расход',
+          empty_flow: 'Добавьте записи для графика',
+          recent_title: 'Недавние покупки 🛍️',
+          recent_sub: 'Что и где вы купили',
+          btn_all_purchases: 'Все покупки',
+          top_cats_title: 'Топ категорий 📌',
+          top_cats_sub: 'Крупные статьи трат',
+          tx_title: 'Все операции 🧾',
+          tx_sub: 'Полная история доходов и расходов',
+          search_tx: 'Поиск по названию...',
+          filter_all_types: 'Все типы',
+          filter_income: 'Доходы',
+          filter_expense: 'Расходы',
+          filter_all_cats: 'Все категории',
+          summary_found: 'Найдено записей',
+          purchases_title: 'Что я купил 🛍️',
+          purchases_sub: 'Карточки покупок с ценами и магазинами',
+          search_purchase: 'Товар или магазин...',
+          btn_new_purchase: 'Новая покупка',
+          stat_max_label: 'Крупная покупка',
+          stat_top_label: 'Главная категория',
+          stat_avg_label: 'Средний расход в день',
+          analytics_bar_title: 'Расходы по категориям',
+          analytics_bar_sub: 'Сравнение сумм',
+          analytics_pie_title: 'Структура бюджета',
+          analytics_pie_sub: 'Баланс доходов и расходов',
+          pie_spent: 'Потрачено',
+          pie_saved: 'Сэкономлено',
+          rewards_banner_sub: 'Ваш прогресс экономии',
+          rewards_ready_label: 'Готово забрать',
+          rewards_next_level: 'До следующего уровня',
+          rewards_max_level: 'Максимальный уровень! 🎉',
+          missions_heading: 'Задания и награды',
+          mission_claim: 'Забрать награду! 🎁',
+          mission_claimed: 'Получено ✅',
+          mission_locked: 'В процессе',
+          levels: ['Новичок 🌱', 'Экономный ✨', 'Профи бюджета 💎', 'Финансовый мастер 👑'],
+          modal_new: '✨ Новая запись',
+          modal_edit: '✏️ Редактировать запись',
+          type_exp: '💸 Расход',
+          type_inc: '💰 Доход',
+          lbl_amount: 'Сумма',
+          lbl_date: 'Дата',
+          lbl_title_exp: 'Что купили?',
+          lbl_title_inc: 'Откуда доход?',
+          ph_title_exp: 'Например: Кофе, продукты, такси...',
+          ph_title_inc: 'Например: Зарплата, фриланс...',
+          lbl_category: 'Категория',
+          toggle_extra_show: 'Добавить магазин или заметку (необязательно)',
+          toggle_extra_hide: 'Скрыть детали',
+          lbl_store: 'Магазин / место',
+          ph_store: 'Корзинка, Uzum...',
+          lbl_qty: 'Кол-во',
+          ph_qty: '1 шт',
+          lbl_note: 'Заметка',
+          ph_note: 'Комментарий...',
+          btn_cancel: 'Отмена',
+          btn_save: 'Сохранить',
+          btn_confirm: 'Да',
+          limit_modal_title: 'Лимит трат на месяц',
+          limit_modal_desc: 'Укажите комфортную сумму расходов на месяц — это поможет получать награды за экономию!',
+          limit_modal_input: 'Сумма лимита',
+          toast_added_exp: 'Покупка добавлена!',
+          toast_added_inc: 'Доход добавлен!',
+          toast_updated: 'Запись обновлена!',
+          toast_deleted: 'Запись удалена',
+          toast_limit_saved: 'Лимит обновлён! 🎯',
+          toast_cleared: 'Бюджет очищен — удачи!',
+          toast_csv: 'CSV-файл скачан 📥',
+          toast_no_export: 'Нет записей для экспорта',
+          toast_reward: (xp) => `Ура! Получено +${xp} XP 🎉`,
+          confirm_del_title: 'Удалить запись?',
+          confirm_del_msg: (title, amt) => `Удалить «${title}» (${amt})?`,
+          confirm_clear_title: 'Начать с нуля?',
+          confirm_clear_msg: 'Примеры записей будут удалены, и вы сможете вести свой бюджет.',
+          empty_purchases_title: 'Пока нет покупок',
+          empty_purchases_sub: 'Нажмите «Добавить» или быструю кнопку выше',
+          empty_cats_title: 'Категории появятся здесь',
+          empty_cats_sub: 'Добавьте расходы, чтобы увидеть доли',
+          empty_tx_title: 'Операций не найдено',
+          empty_tx_sub: 'Попробуйте другой фильтр',
+          all_chip: 'Все',
+          no_data: 'Нет данных',
+          months: ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+          inc_count: (n) => `${n} поступл.`,
+          exp_count: (n) => `${n} покупок`,
+          active_days: (n) => `За ${n} дн. с покупками`,
+          xp_of_rewards: (xp, c, t) => `${xp} XP • ${c} / ${t} наград`,
+          csv_headers: ['Дата', 'Тип', 'Название', 'Категория', 'Сумма', 'Валюта', 'Магазин', 'Кол-во', 'Заметка'],
+          csv_inc: 'Доход',
+          csv_exp: 'Расход'
+        },
+        uz: {
+          page_title: "FinOqim — Shaxsiy byudjet ✨",
+          brand_name: 'FinOqim',
+          brand_sub: 'Byudjet va mukofotlar ✨',
+          nav_dashboard: 'Asosiy',
+          nav_transactions: 'Amallar',
+          nav_purchases: 'Xaridlar',
+          nav_analytics: 'Tahlil',
+          nav_rewards: 'Mukofotlar',
+          btn_add: "Qo'shish",
+          demo_banner_text: "Grafik va mukofotlarni ko'rish uchun <strong>namuna yozuvlar</strong> yuklandi. Hammasi brauzerda saqlanadi!",
+          demo_clear: "Noldan boshlash",
+          period_month: 'Oy',
+          period_week: '7 kun',
+          period_all: 'Hammasi',
+          period_label_month: 'Dekabr 2026',
+          period_label_week: 'Oxirgi 7 kun',
+          period_label_all: 'Barcha vaqt',
+          btn_limit: 'Limit',
+          hero_balance_label: 'Joriy qoldiq',
+          hero_period_sub: 'Tanlangan davr uchun',
+          hero_savings_rate: 'Jamg‘arma',
+          limit_label: 'Oylik xarajat limiti',
+          limit_not_set: 'Limit belgilanmagan',
+          limit_hint: "Maqsad qo'yish uchun «Limit» tugmasini bosing 🎯",
+          limit_over: (v) => `Limitdan ${v} oshib ketdi 😅`,
+          limit_left: (v, p) => `Limitdan qoldi: ${v} (${p}%) 👍`,
+          btn_log_purchase: 'Xarid yozish',
+          card_earned: 'Topildi',
+          card_spent: 'Sarflandi',
+          btn_income: 'Daromad',
+          avg_check: "O'rtacha chek",
+          quick_title: "Bir bosishda tez qo'shish",
+          quick_hint: 'Tugmani bosing — faqat summani kiriting',
+          chart_donut_title: 'Pullar qayerga ketdi',
+          chart_donut_sub: 'Kategoriyalar bo‘yicha',
+          btn_more: 'Batafsil',
+          empty_donut: "Hozircha xarajat yo'q",
+          chart_flow_title: 'Daromad va xarajatlar',
+          chart_flow_sub: 'Kunlik dinamika',
+          legend_income: 'Daromad',
+          legend_expense: 'Xarajat',
+          empty_flow: "Grafik uchun yozuv qo'shing",
+          recent_title: "So'nggi xaridlar 🛍️",
+          recent_sub: 'Nima va qayerdan oldingiz',
+          btn_all_purchases: 'Barcha xaridlar',
+          top_cats_title: 'Top kategoriyalar 📌',
+          top_cats_sub: 'Eng katta xarajatlar',
+          tx_title: 'Barcha amallar 🧾',
+          tx_sub: 'Daromad va xarajatlar tarixi',
+          search_tx: "Nomi bo'yicha qidirish...",
+          filter_all_types: 'Barcha turlar',
+          filter_income: 'Daromadlar',
+          filter_expense: 'Xarajatlar',
+          filter_all_cats: 'Barcha kategoriyalar',
+          summary_found: 'Topilgan yozuvlar',
+          purchases_title: 'Nima sotib oldim 🛍️',
+          purchases_sub: 'Narx va do‘kon bilan xaridlar ro‘yxati',
+          search_purchase: "Mahsulot yoki do'kon...",
+          btn_new_purchase: 'Yangi xarid',
+          stat_max_label: 'Eng katta xarid',
+          stat_top_label: 'Asosiy kategoriya',
+          stat_avg_label: "Kunlik o'rtacha xarajat",
+          analytics_bar_title: 'Kategoriyalar bo‘yicha xarajat',
+          analytics_bar_sub: 'Summalar taqqoslovi',
+          analytics_pie_title: 'Byudjet tuzilmasi',
+          analytics_pie_sub: 'Daromad va xarajat balansi',
+          pie_spent: 'Sarflandi',
+          pie_saved: 'Tejaldi',
+          rewards_banner_sub: 'Tejash bo‘yicha natijangiz',
+          rewards_ready_label: 'Olishga tayyor',
+          rewards_next_level: 'Keyingi darajagacha',
+          rewards_max_level: 'Maksimal daraja! 🎉',
+          missions_heading: 'Vazifalar va mukofotlar',
+          mission_claim: 'Mukofotni olish! 🎁',
+          mission_claimed: 'Olindi ✅',
+          mission_locked: 'Jarayonda',
+          levels: ['Boshlovchi 🌱', 'Tejamkor ✨', 'Byudjet ustasi 💎', 'Moliya qiroli 👑'],
+          modal_new: '✨ Yangi yozuv',
+          modal_edit: '✏️ Yozuvni tahrirlash',
+          type_exp: '💸 Xarajat',
+          type_inc: '💰 Daromad',
+          lbl_amount: 'Summa',
+          lbl_date: 'Sana',
+          lbl_title_exp: 'Nima sotib oldingiz?',
+          lbl_title_inc: 'Daromad manbai?',
+          ph_title_exp: 'Masalan: Kofe, oziq-ovqat, taksi...',
+          ph_title_inc: 'Masalan: Maosh, frilans...',
+          lbl_category: 'Kategoriya',
+          toggle_extra_show: "Do'kon yoki izoh qo'shish (ixtiyoriy)",
+          toggle_extra_hide: 'Tafsilotlarni yashirish',
+          lbl_store: "Do'kon / joy",
+          ph_store: 'Korzinka, Uzum...',
+          lbl_qty: 'Soni',
+          ph_qty: '1 dona',
+          lbl_note: 'Izoh',
+          ph_note: 'Qisqa izoh...',
+          btn_cancel: 'Bekor qilish',
+          btn_save: 'Saqlash',
+          btn_confirm: 'Ha',
+          limit_modal_title: 'Oylik xarajat limiti',
+          limit_modal_desc: "Qulay oylik xarajat summasini kiriting — bu tejash mukofotlarini ochishga yordam beradi!",
+          limit_modal_input: 'Limit summasi',
+          toast_added_exp: "Xarid qo'shildi!",
+          toast_added_inc: "Daromad qo'shildi!",
+          toast_updated: 'Yozuv yangilandi!',
+          toast_deleted: "Yozuv o'chirildi",
+          toast_limit_saved: 'Limit yangilandi! 🎯',
+          toast_cleared: 'Byudjet tozalandi — omad!',
+          toast_csv: 'CSV fayl yuklandi 📥',
+          toast_no_export: "Eksport uchun yozuv yo'q",
+          toast_reward: (xp) => `Ajoyib! +${xp} XP olindi 🎉`,
+          confirm_del_title: "Yozuvni o'chirasizmi?",
+          confirm_del_msg: (title, amt) => `«${title}» (${amt}) o'chirilsinmi?`,
+          confirm_clear_title: 'Noldan boshlaysizmi?',
+          confirm_clear_msg: "Namuna yozuvlar o'chiriladi va o'z byudjetingizni yurita olasiz.",
+          empty_purchases_title: "Hozircha xarid yo'q",
+          empty_purchases_sub: "«Qo'shish» yoki yuqoridagi tez tugmalarni bosing",
+          empty_cats_title: "Kategoriyalar shu yerda chiqadi",
+          empty_cats_sub: "Ulushlarni ko'rish uchun xarajat qo'shing",
+          empty_tx_title: 'Amallar topilmadi',
+          empty_tx_sub: "Boshqa filtrni sinab ko'ring",
+          all_chip: 'Hammasi',
+          no_data: "Ma'lumot yo'q",
+          months: ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'],
+          inc_count: (n) => `${n} ta kirim`,
+          exp_count: (n) => `${n} ta xarid`,
+          active_days: (n) => `${n} kun ichida`,
+          xp_of_rewards: (xp, c, t) => `${xp} XP • ${c} / ${t} mukofot`,
+          csv_headers: ['Sana', 'Turi', 'Nomi', 'Kategoriya', 'Summa', 'Valyuta', "Do'kon", 'Soni', 'Izoh'],
+          csv_inc: 'Daromad',
+          csv_exp: 'Xarajat'
+        }
+      };
+
+      const EXPENSE_CATS = [
+        { id: 'groceries', emoji: '🛒', ru: 'Продукты', uz: 'Oziq-ovqat', color: '#F25F5C' },
+        { id: 'food', emoji: '🍔', ru: 'Кафе и еда', uz: 'Kafe va taom', color: '#F59E0B' },
+        { id: 'transport', emoji: '🚕', ru: 'Транспорт', uz: 'Transport', color: '#4F9DF3' },
+        { id: 'home', emoji: '🏠', ru: 'Жильё и ЖКУ', uz: 'Uy va kommunal', color: '#8B7CF6' },
+        { id: 'clothes', emoji: '👕', ru: 'Одежда', uz: 'Kiyim', color: '#EC6FA9' },
+        { id: 'tech', emoji: '🎧', ru: 'Техника', uz: 'Texnika', color: '#2DC0B0' },
+        { id: 'health', emoji: '💊', ru: 'Здоровье', uz: "Sog'liq", color: '#4CCB7E' },
+        { id: 'fun', emoji: '🎮', ru: 'Развлечения', uz: "Ko'ngilochar", color: '#FACC15' },
+        { id: 'subs', emoji: '🔄', ru: 'Подписки', uz: 'Obunalar', color: '#7D8FF0' },
+        { id: 'other_exp', emoji: '🏷️', ru: 'Другое', uz: 'Boshqa', color: '#94A3B8' }
+      ];
+
+      const INCOME_CATS = [
+        { id: 'salary', emoji: '💼', ru: 'Зарплата', uz: 'Maosh', color: '#4CCB7E' },
+        { id: 'freelance', emoji: '💻', ru: 'Фриланс', uz: 'Frilans', color: '#4F9DF3' },
+        { id: 'business', emoji: '🏪', ru: 'Бизнес', uz: 'Biznes', color: '#8B7CF6' },
+        { id: 'gift', emoji: '🎁', ru: 'Подарок', uz: "Sovg'a", color: '#EC6FA9' },
+        { id: 'invest', emoji: '📈', ru: 'Инвестиции', uz: 'Investitsiya', color: '#2DC0B0' },
+        { id: 'other_inc', emoji: '💰', ru: 'Другое', uz: 'Boshqa', color: '#94A3B8' }
+      ];
+
+      const CUSTOM_EMOJI_CHOICES = ['💄', '🏋️', '📚', '🐾', '☕', '✈️', '🎵', '🧴', '🎮', '🛠️', '💐', '👶', '🎂', '📱', '🏥', '🚗'];
+      const CUSTOM_COLOR_CHOICES = ['#F25F5C', '#F59E0B', '#FACC15', '#4CCB7E', '#2DC0B0', '#4F9DF3', '#8B7CF6', '#EC6FA9', '#FB7185', '#94A3B8'];
+
+      const QUICK_PRESETS = [
+        { type: 'expense', cat: 'food', emoji: '☕', ru: 'Кофе', uz: 'Kofe' },
+        { type: 'expense', cat: 'transport', emoji: '🚕', ru: 'Такси', uz: 'Taksi' },
+        { type: 'expense', cat: 'groceries', emoji: '🛒', ru: 'Продукты', uz: 'Oziq-ovqat' },
+        { type: 'expense', cat: 'food', emoji: '🍔', ru: 'Обед', uz: 'Tushlik' },
+        { type: 'expense', cat: 'clothes', emoji: '👕', ru: 'Одежда', uz: 'Kiyim' },
+        { type: 'expense', cat: 'tech', emoji: '🎧', ru: 'Гаджет', uz: 'Gadjet' },
+        { type: 'income', cat: 'salary', emoji: '💼', ru: 'Зарплата', uz: 'Maosh' },
+        { type: 'income', cat: 'freelance', emoji: '💻', ru: 'Фриланс', uz: 'Frilans' }
+      ];
+
+      const PASTEL_BLUES = [
+        '#3B76C4', '#4F8FE0', '#6AA7F2', '#89BEFA', '#A6D0FC',
+        '#73A3DF', '#598CD0', '#96C5FA', '#C0DDFE', '#2A5894'
+      ];
+
+      function getSampleData() {
+        return [
+          { id: 'd1', type: 'income', title: 'Основная зарплата', amount: 8500000, category: 'salary', date: '2026-12-01', store: '', qty: '', note: '' },
+          { id: 'd2', type: 'expense', title: 'Аренда и коммунальные', amount: 2800000, category: 'home', date: '2026-12-03', store: 'Квартира', qty: '1 мес', note: '' },
+          { id: 'd3', type: 'expense', title: 'Продукты на неделю', amount: 640000, category: 'groceries', date: '2026-12-05', store: 'Корзинка', qty: '1 пакет', note: 'Овощи, мясо, сыр' },
+          { id: 'd4', type: 'income', title: 'Проект по дизайну', amount: 2400000, category: 'freelance', date: '2026-12-08', store: '', qty: '', note: '' },
+          { id: 'd5', type: 'expense', title: 'Беспроводные наушники', amount: 950000, category: 'tech', date: '2026-12-10', store: 'Uzum Market', qty: '1 шт', note: '' },
+          { id: 'd6', type: 'expense', title: 'Такси и метро', amount: 185000, category: 'transport', date: '2026-12-12', store: 'Yandex Go', qty: '6 поездок', note: '' },
+          { id: 'd7', type: 'expense', title: 'Обед с друзьями', amount: 290000, category: 'food', date: '2026-12-14', store: 'Кафе', qty: '1 чек', note: '' },
+          { id: 'd8', type: 'expense', title: 'Тёплый свитер', amount: 480000, category: 'clothes', date: '2026-12-15', store: 'ТЦ', qty: '1 шт', note: '' },
+          { id: 'd9', type: 'expense', title: 'Фрукты и хлеб', amount: 310000, category: 'groceries', date: '2026-12-16', store: 'Рынок', qty: '1 набор', note: '' },
+          { id: 'd10', type: 'expense', title: 'Музыка и облако', amount: 95000, category: 'subs', date: '2026-12-17', store: 'Онлайн', qty: '1 мес', note: '' }
+        ];
+      }
+
+      let state = {
+        transactions: [],
+        currency: 'UZS',
+        lang: 'ru',
+        monthlyLimit: 6500000,
+        claimedRewards: [],
+        customCategories: [],
+        isDemo: true,
+        bannerDismissed: false,
+        activeTab: 'dashboard',
+        period: 'month',
+        purchaseCat: 'all',
+        modalType: 'expense',
+        modalCategory: 'groceries',
+        extraOpen: false
+      };
+
+      let charts = { dashDonut: null, dashFlow: null, analyticsBar: null, analyticsPie: null };
+      let confirmCallback = null;
+
+      function tr(key, ...args) {
+        const dict = I18N[state.lang] || I18N.ru;
+        const val = dict[key];
+        return typeof val === 'function' ? val(...args) : (val !== undefined ? val : key);
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('finpotok_budget_v1');
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p.transactions)) {
+              state.transactions = p.transactions;
+              state.currency = CURRENCIES[p.currency] ? p.currency : 'UZS';
+              state.lang = p.lang === 'uz' ? 'uz' : 'ru';
+              state.monthlyLimit = typeof p.monthlyLimit === 'number' ? p.monthlyLimit : 6500000;
+              state.claimedRewards = Array.isArray(p.claimedRewards) ? p.claimedRewards : [];
+              state.customCategories = Array.isArray(p.customCategories) ? p.customCategories : [];
+              state.isDemo = Boolean(p.isDemo);
+              state.bannerDismissed = Boolean(p.bannerDismissed);
+              return;
+            }
+          }
+        } catch (e) {}
+        state.transactions = getSampleData();
+        state.isDemo = true;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            transactions: state.transactions,
+            currency: state.currency,
+            lang: state.lang,
+            monthlyLimit: state.monthlyLimit,
+            claimedRewards: state.claimedRewards,
+            customCategories: state.customCategories,
+            isDemo: state.isDemo,
+            bannerDismissed: state.bannerDismissed
+          }));
+        } catch (e) {}
+        scheduleCloudSync();
+      }
+
+      function formatMoney(val) {
+        const num = Number(val) || 0;
+        const abs = Math.abs(num);
+        const formatted = abs.toLocaleString('ru-RU', { maximumFractionDigits: num % 1 === 0 ? 0 : 2 });
+        const cfg = CURRENCIES[state.currency] || CURRENCIES.UZS;
+        const sym = state.lang === 'uz' ? cfg.symbolUz : cfg.symbolRu;
+        const sign = num < 0 ? '−' : '';
+        return cfg.after ? `${sign}${formatted} ${sym}` : `${sign}${sym}${formatted}`;
+      }
+
+      function formatShortDate(iso) {
+        if (!iso) return '';
+        const parts = iso.split('-');
+        if (parts.length !== 3) return iso;
+        const m = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        const months = tr('months');
+        return `${d} ${months[m] || parts[1]}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getExpenseCats() {
+        return [...EXPENSE_CATS, ...state.customCategories.filter(c => c.type === 'expense')];
+      }
+
+      function getIncomeCats() {
+        return [...INCOME_CATS, ...state.customCategories.filter(c => c.type === 'income')];
+      }
+
+      function getAllCats() {
+        return [...getExpenseCats(), ...getIncomeCats()];
+      }
+
+      function getCategoryMeta(catId) {
+        const found = getAllCats().find(c => c.id === catId)
+          || { id: catId, emoji: '🏷️', ru: 'Другое', uz: 'Boshqa', color: '#94A3B8' };
+        return {
+          ...found,
+          name: state.lang === 'uz' ? (found.uz || found.ru) : (found.ru || found.uz),
+          color: found.color || '#6AA7F2'
+        };
+      }
+
+      function getFilteredByPeriod() {
+        const now = new Date(TODAY + 'T12:00:00');
+        return state.transactions.filter(t => {
+          if (state.period === 'all') return true;
+          const d = new Date((t.date || TODAY) + 'T12:00:00');
+          if (state.period === 'month') {
+            return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+          }
+          if (state.period === 'week') {
+            const diffDays = (now - d) / (1000 * 60 * 60 * 24);
+            return diffDays >= -1 && diffDays <= 7;
+          }
+          return true;
+        }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+      }
+
+      // Compute Rewards & Missions dynamically from all transactions
+      function computeMissions() {
+        const all = state.transactions;
+        const allInc = all.filter(t => t.type === 'income');
+        const allExp = all.filter(t => t.type === 'expense');
+
+        const now = new Date(TODAY + 'T12:00:00');
+        const monthItems = all.filter(t => {
+          const d = new Date((t.date || TODAY) + 'T12:00:00');
+          return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+        });
+        const mInc = monthItems.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+        const mExp = monthItems.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+        const mRate = mInc > 0 ? Math.round(((mInc - mExp) / mInc) * 100) : 0;
+        const limit = Number(state.monthlyLimit) || 0;
+
+        const isUz = state.lang === 'uz';
+        return [
+          {
+            id: 'first_entry',
+            emoji: '🌱',
+            xp: 50,
+            title: isUz ? 'Birinchi qadam' : 'Первый шаг',
+            desc: isUz ? 'Byudjetga kamida 1 ta yozuv qo‘shing' : 'Добавьте хотя бы 1 запись в бюджет',
+            cur: Math.min(all.length, 1),
+            target: 1,
+            done: all.length >= 1
+          },
+          {
+            id: 'first_income',
+            emoji: '💰',
+            xp: 50,
+            title: isUz ? 'Ilk daromad' : 'Первые деньги',
+            desc: isUz ? 'Birinchi daromadingizni qayd eting' : 'Запишите хотя бы 1 поступление дохода',
+            cur: Math.min(allInc.length, 1),
+            target: 1,
+            done: allInc.length >= 1
+          },
+          {
+            id: 'limit_set',
+            emoji: '🎯',
+            xp: 60,
+            title: isUz ? 'Reja tayyor' : 'План есть',
+            desc: isUz ? 'Oylik xarajat limitini belgilang' : 'Установите свой месячный лимит трат',
+            cur: limit > 0 ? 1 : 0,
+            target: 1,
+            done: limit > 0
+          },
+          {
+            id: 'under_limit',
+            emoji: '🛡️',
+            xp: 120,
+            title: isUz ? 'Tejamkorlik' : 'Не трачу лишнего',
+            desc: isUz ? 'Xarajatlar oylik limitdan 90% dan kam bo‘lsin' : 'Держите расходы ниже 90% от месячного лимита',
+            cur: (limit > 0 && mExp > 0) ? (mExp <= limit * 0.9 ? 1 : 0) : 0,
+            target: 1,
+            done: limit > 0 && mExp > 0 && mExp <= limit * 0.9
+          },
+          {
+            id: 'saver_20',
+            emoji: '💎',
+            xp: 150,
+            title: isUz ? 'Jamg‘arma ustasi' : 'Мастер экономии',
+            desc: isUz ? 'Daromadingizning kamida 20% qismini saqlang' : 'Отложите 20% или больше от дохода за месяц',
+            cur: Math.min(Math.max(0, mRate), 20),
+            target: 20,
+            done: mInc > 0 && mRate >= 20
+          },
+          {
+            id: 'five_purchases',
+            emoji: '🛍️',
+            xp: 100,
+            title: isUz ? 'Xaridlar nazorati' : 'Знаток покупок',
+            desc: isUz ? 'Kamida 5 ta xaridni ro‘yxatga yozing' : 'Запишите 5 или больше конкретных покупок',
+            cur: Math.min(allExp.length, 5),
+            target: 5,
+            done: allExp.length >= 5
+          },
+          {
+            id: 'ten_entries',
+            emoji: '⭐',
+            xp: 150,
+            title: isUz ? 'Faol kuzatuvchi' : 'Дисциплина',
+            desc: isUz ? 'Jami 10 ta yozuv to‘plang' : 'Наберите 10+ записей в вашем бюджете',
+            cur: Math.min(all.length, 10),
+            target: 10,
+            done: all.length >= 10
+          }
+        ];
+      }
+
+      function getXpAndLevel(missions) {
+        const xp = missions
+          .filter(m => state.claimedRewards.includes(m.id))
+          .reduce((s, m) => s + m.xp, 0);
+        const thresholds = [0, 150, 350, 600];
+        let lvlIdx = 0;
+        for (let i = 0; i < thresholds.length; i++) {
+          if (xp >= thresholds[i]) lvlIdx = i;
+        }
+        const nextXp = thresholds[lvlIdx + 1] || thresholds[thresholds.length - 1];
+        const prevXp = thresholds[lvlIdx];
+        const pct = lvlIdx >= thresholds.length - 1
+          ? 100
+          : Math.min(100, Math.round(((xp - prevXp) / (nextXp - prevXp)) * 100));
+        return { xp, lvl: lvlIdx + 1, lvlName: tr('levels')[lvlIdx], nextXp, pct, isMax: lvlIdx >= thresholds.length - 1 };
+      }
+
+      function showToast(msg, emoji = '✨') {
+        document.getElementById('toastEmoji').textContent = emoji;
+        document.getElementById('toastText').textContent = msg;
+        const toast = document.getElementById('toast');
+        toast.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2700);
+      }
+
+      function fireConfetti() {
+        if (typeof window.confetti === 'function') {
+          window.confetti({
+            particleCount: 70,
+            spread: 65,
+            origin: { y: 0.65 },
+            colors: ['#4F8FE0', '#7BB4F6', '#B8D9FF', '#FFFFFF', '#FFD166']
+          });
+        }
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onOk;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      function applyStaticTranslations() {
+        document.title = tr('page_title');
+        document.documentElement.lang = state.lang;
+        document.getElementById('brandName').textContent = tr('brand_name');
+        document.getElementById('brandSub').textContent = tr('brand_sub');
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.dataset.i18n;
+          const val = tr(key);
+          if (key === 'demo_banner_text') el.innerHTML = val;
+          else el.textContent = val;
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          el.placeholder = tr(el.dataset.i18nPlaceholder);
+        });
+
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+          const active = btn.dataset.lang === state.lang;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('text-pastel-900', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-pastel-700', !active);
+        });
+
+        const pl = document.getElementById('periodLabel');
+        if (state.period === 'month') pl.textContent = tr('period_label_month');
+        else if (state.period === 'week') pl.textContent = tr('period_label_week');
+        else pl.textContent = tr('period_label_all');
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        ['dashboard', 'transactions', 'purchases', 'analytics', 'rewards'].forEach(id => {
+          const el = document.getElementById(`view-${id}`);
+          if (el) el.classList.toggle('hidden', id !== tab);
+        });
+        renderAll();
+      }
+
+      function setPeriod(period) {
+        state.period = period;
+        document.querySelectorAll('.period-btn').forEach(btn => {
+          const active = btn.dataset.period === period;
+          btn.classList.toggle('bg-pastel-500', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('text-pastel-900', !active);
+          btn.classList.toggle('hover:bg-pastel-100', !active);
+        });
+        renderAll();
+      }
+
+      function renderQuickPresets() {
+        const row = document.getElementById('quickPresetsRow');
+        row.innerHTML = QUICK_PRESETS.map((p, idx) => `
+          <button type="button" data-preset="${idx}" class="btn-pop-soft shrink-0 px-3.5 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+            <span class="text-base leading-none">${p.emoji}</span>
+            <span>${escapeHtml(state.lang === 'uz' ? p.uz : p.ru)}</span>
+          </button>
+        `).join('');
+      }
+
+      function renderRewardsHeaderBadge(missions) {
+        const { xp, lvl } = getXpAndLevel(missions);
+        const ready = missions.filter(m => m.done && !state.claimedRewards.includes(m.id)).length;
+        document.getElementById('headerLevelText').textContent = `Lv.${lvl}`;
+        document.getElementById('headerXpText').textContent = `${xp} XP`;
+        const dot = document.getElementById('navRewardDot');
+        if (dot) dot.classList.toggle('hidden', ready === 0);
+      }
+
+      function renderDashboard(items) {
+        const incomes = items.filter(t => t.type === 'income');
+        const expenses = items.filter(t => t.type === 'expense');
+        const totalInc = incomes.reduce((s, t) => s + Number(t.amount || 0), 0);
+        const totalExp = expenses.reduce((s, t) => s + Number(t.amount || 0), 0);
+        const balance = totalInc - totalExp;
+        const rate = totalInc > 0 ? Math.max(-100, Math.round(((totalInc - totalExp) / totalInc) * 100)) : 0;
+        const avg = expenses.length > 0 ? totalExp / expenses.length : 0;
+
+        document.getElementById('heroBalance').textContent = formatMoney(balance);
+        document.getElementById('savingsRate').textContent = `${rate}%`;
+        document.getElementById('totalIncome').textContent = formatMoney(totalInc);
+        document.getElementById('incomeCountText').textContent = tr('inc_count', incomes.length);
+        document.getElementById('totalExpense').textContent = formatMoney(totalExp);
+        document.getElementById('expenseCountText').textContent = tr('exp_count', expenses.length);
+        document.getElementById('avgPurchase').textContent = formatMoney(avg);
+
+        const limit = Number(state.monthlyLimit) || 0;
+        const pct = limit > 0 ? Math.min(100, Math.round((totalExp / limit) * 100)) : 0;
+        document.getElementById('limitProgressNumbers').textContent = limit > 0
+          ? `${formatMoney(totalExp)} / ${formatMoney(limit)}`
+          : `${formatMoney(totalExp)} (${tr('limit_not_set')})`;
+        document.getElementById('limitProgressBar').style.width = `${pct}%`;
+        const statusText = document.getElementById('limitStatusText');
+        if (limit <= 0) statusText.textContent = tr('limit_hint');
+        else if (totalExp > limit) statusText.textContent = tr('limit_over', formatMoney(totalExp - limit));
+        else statusText.textContent = tr('limit_left', formatMoney(limit - totalExp), 100 - pct);
+
+        const recentEl = document.getElementById('recentPurchasesList');
+        const recent = expenses.slice(0, 5);
+        if (recent.length === 0) {
+          recentEl.innerHTML = emptyBox('🛍️', tr('empty_purchases_title'), tr('empty_purchases_sub'));
+        } else {
+          recentEl.innerHTML = recent.map(item => {
+            const cat = getCategoryMeta(item.category);
+            return `
+              <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-pastel-50 border-2 border-pastel-100 hover:border-pastel-300 transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-2xl bg-white border-2 border-pastel-100 text-lg flex items-center justify-center shrink-0">
+                    ${cat.emoji}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-pastel-950 truncate">${escapeHtml(item.title)}</div>
+                    <div class="text-[11px] text-pastel-700 font-semibold truncate">${escapeHtml(cat.name)}${item.store ? ' • ' + escapeHtml(item.store) : ''} • ${formatShortDate(item.date)}</div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-sm font-black text-pastel-950 tabular-nums">−${formatMoney(item.amount)}</div>
+                  ${item.qty ? `<div class="text-[10px] text-pastel-700 font-semibold">${escapeHtml(item.qty)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const catTotals = getCategoryTotals(expenses);
+        const topEl = document.getElementById('topCategoriesList');
+        if (catTotals.length === 0) {
+          topEl.innerHTML = emptyBox('📌', tr('empty_cats_title'), tr('empty_cats_sub'));
+        } else {
+          topEl.innerHTML = catTotals.slice(0, 5).map((entry, idx) => {
+            const share = totalExp > 0 ? Math.round((entry.total / totalExp) * 100) : 0;
+            const color = entry.meta.color || PASTEL_BLUES[idx % PASTEL_BLUES.length];
+            return `
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span class="flex items-center gap-1.5 text-pastel-950">
+                    <span>${entry.meta.emoji}</span>
+                    ${escapeHtml(entry.meta.name)}
+                  </span>
+                  <span class="tabular-nums text-pastel-900">${formatMoney(entry.total)} <span class="text-pastel-600 font-semibold">(${share}%)</span></span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-pastel-100 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-500" style="width:${share}%; background:${color}"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        renderDashCharts(items, catTotals);
+      }
+
+      function renderDashCharts(items, catTotals) {
+        const donutCanvas = document.getElementById('dashDonutChart');
+        const donutEmpty = document.getElementById('dashDonutEmpty');
+        if (charts.dashDonut) { charts.dashDonut.destroy(); charts.dashDonut = null; }
+        if (catTotals.length === 0) {
+          donutCanvas.classList.add('hidden');
+          donutEmpty.classList.remove('hidden');
+        } else {
+          donutCanvas.classList.remove('hidden');
+          donutEmpty.classList.add('hidden');
+          charts.dashDonut = new Chart(donutCanvas, {
+            type: 'doughnut',
+            data: {
+              labels: catTotals.map(c => `${c.meta.emoji} ${c.meta.name}`),
+              datasets: [{
+                data: catTotals.map(c => c.total),
+                backgroundColor: catTotals.map((c, i) => c.meta.color || PASTEL_BLUES[i % PASTEL_BLUES.length]),
+                borderWidth: 3,
+                borderColor: '#FFFFFF',
+                hoverOffset: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '64%',
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, color: '#142B4A', font: { size: 11, weight: '600' } }
+                },
+                tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${formatMoney(ctx.raw)}` } }
+              }
+            }
+          });
+        }
+
+        const flowCanvas = document.getElementById('dashFlowChart');
+        const flowEmpty = document.getElementById('dashFlowEmpty');
+        if (charts.dashFlow) { charts.dashFlow.destroy(); charts.dashFlow = null; }
+        if (items.length === 0) {
+          flowCanvas.classList.add('hidden');
+          flowEmpty.classList.remove('hidden');
+        } else {
+          flowCanvas.classList.remove('hidden');
+          flowEmpty.classList.add('hidden');
+          const dayMap = {};
+          items.forEach(t => {
+            const k = t.date || TODAY;
+            if (!dayMap[k]) dayMap[k] = { inc: 0, exp: 0 };
+            if (t.type === 'income') dayMap[k].inc += Number(t.amount || 0);
+            else dayMap[k].exp += Number(t.amount || 0);
+          });
+          const keys = Object.keys(dayMap).sort();
+          charts.dashFlow = new Chart(flowCanvas, {
+            type: 'bar',
+            data: {
+              labels: keys.map(formatShortDate),
+              datasets: [
+                { label: tr('legend_income'), data: keys.map(k => dayMap[k].inc), backgroundColor: '#91C2FA', borderRadius: 8, maxBarThickness: 28 },
+                { label: tr('legend_expense'), data: keys.map(k => dayMap[k].exp), backgroundColor: '#2A5894', borderRadius: 8, maxBarThickness: 28 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${formatMoney(ctx.raw)}` } }
+              },
+              scales: {
+                x: { grid: { display: false }, ticks: { color: '#2A5894', font: { size: 11, weight: '600' } } },
+                y: {
+                  beginAtZero: true,
+                  grid: { color: '#E6F1FF' },
+                  ticks: {
+                    color: '#2A5894',
+                    font: { size: 10 },
+                    callback: (v) => v >= 1000000 ? `${(v / 1000000).toFixed(1)}M` : v >= 1000 ? `${Math.round(v / 1000)}k` : v
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      function renderTransactions(items) {
+        const catFilter = document.getElementById('txCategoryFilter');
+        const curVal = catFilter.value || 'all';
+        const allCats = getAllCats();
+        catFilter.innerHTML = `<option value="all">${escapeHtml(tr('filter_all_cats'))}</option>` +
+          allCats.map(c => `<option value="${c.id}">${c.emoji} ${escapeHtml(state.lang === 'uz' ? c.uz : c.ru)}</option>`).join('');
+        catFilter.value = allCats.some(c => c.id === curVal) ? curVal : 'all';
+
+        const q = (document.getElementById('txSearchInput').value || '').trim().toLowerCase();
+        const typeF = document.getElementById('txTypeFilter').value;
+        const catF = catFilter.value;
+
+        const filtered = items.filter(t => {
+          if (typeF !== 'all' && t.type !== typeF) return false;
+          if (catF !== 'all' && t.category !== catF) return false;
+          if (q) {
+            const hay = `${t.title} ${t.store || ''} ${t.note || ''} ${getCategoryMeta(t.category).name}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const sumInc = filtered.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+        const sumExp = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+        document.getElementById('txSummaryStrip').innerHTML = `
+          <div class="rounded-2xl bg-pastel-50 border-2 border-pastel-100 px-3.5 py-2 flex items-center justify-between font-bold">
+            <span class="text-pastel-700">${escapeHtml(tr('summary_found'))}</span>
+            <span class="text-pastel-950">${filtered.length}</span>
+          </div>
+          <div class="rounded-2xl bg-pastel-50 border-2 border-pastel-100 px-3.5 py-2 flex items-center justify-between font-bold">
+            <span class="text-pastel-700">💰 ${escapeHtml(tr('filter_income'))}</span>
+            <span class="text-pastel-700 tabular-nums">+${formatMoney(sumInc)}</span>
+          </div>
+          <div class="rounded-2xl bg-pastel-50 border-2 border-pastel-100 px-3.5 py-2 flex items-center justify-between font-bold">
+            <span class="text-pastel-700">💸 ${escapeHtml(tr('filter_expense'))}</span>
+            <span class="text-pastel-950 tabular-nums">−${formatMoney(sumExp)}</span>
+          </div>
+        `;
+
+        const listEl = document.getElementById('transactionsList');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="py-8">${emptyBox('🔍', tr('empty_tx_title'), tr('empty_tx_sub'))}</div>`;
+          return;
+        }
+        listEl.innerHTML = filtered.map(item => {
+          const cat = getCategoryMeta(item.category);
+          const isInc = item.type === 'income';
+          return `
+            <div class="py-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl text-lg flex items-center justify-center shrink-0 ${isInc ? 'bg-pastel-100 border-2 border-pastel-200' : 'bg-pastel-200/70 border-2 border-pastel-300'}">
+                  ${cat.emoji}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold text-pastel-950 truncate">${escapeHtml(item.title)}</div>
+                  <div class="text-xs text-pastel-700 font-medium truncate">
+                    ${escapeHtml(cat.name)} • ${formatShortDate(item.date)}${item.store ? ' • ' + escapeHtml(item.store) : ''}${item.note ? ' — ' + escapeHtml(item.note) : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span class="text-sm font-black tabular-nums ${isInc ? 'text-pastel-600' : 'text-pastel-950'}">
+                  ${isInc ? '+' : '−'}${formatMoney(item.amount)}
+                </span>
+                <button data-edit-id="${escapeHtml(item.id)}" aria-label="Edit" class="btn-pop-soft p-1.5 text-xs cursor-pointer">✏️</button>
+                <button data-del-id="${escapeHtml(item.id)}" aria-label="Delete" class="btn-pop-white p-1.5 text-xs cursor-pointer">🗑️</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderPurchases(items) {
+        const expenses = items.filter(t => t.type === 'expense');
+        const usedCats = Array.from(new Set(expenses.map(e => e.category)));
+        const chipsEl = document.getElementById('purchaseCatChips');
+        chipsEl.innerHTML = [
+          { id: 'all', label: `${tr('all_chip')} (${expenses.length})` },
+          ...usedCats.map(id => {
+            const m = getCategoryMeta(id);
+            const cnt = expenses.filter(e => e.category === id).length;
+            return { id, label: `${m.emoji} ${m.name} (${cnt})` };
+          })
+        ].map(chip => {
+          const active = state.purchaseCat === chip.id;
+          return `<button data-pcat="${chip.id}" class="${active ? 'btn-pop-primary' : 'btn-pop-white'} px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer">${escapeHtml(chip.label)}</button>`;
+        }).join('');
+
+        const q = (document.getElementById('purchaseSearchInput').value || '').trim().toLowerCase();
+        const filtered = expenses.filter(e => {
+          if (state.purchaseCat !== 'all' && e.category !== state.purchaseCat) return false;
+          if (q) {
+            const hay = `${e.title} ${e.store || ''} ${e.note || ''} ${getCategoryMeta(e.category).name}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const grid = document.getElementById('purchasesGrid');
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="col-span-full py-8">${emptyBox('🛍️', tr('empty_purchases_title'), tr('empty_purchases_sub'))}</div>`;
+          return;
+        }
+        grid.innerHTML = filtered.map(item => {
+          const cat = getCategoryMeta(item.category);
+          return `
+            <div class="rounded-[24px] bg-pastel-50 border-2 border-pastel-200 p-4 flex flex-col justify-between gap-3 soft-hover">
+              <div class="flex items-start justify-between gap-2">
+                <div class="w-11 h-11 rounded-2xl bg-white border-2 border-pastel-100 text-2xl flex items-center justify-center shadow-sm">
+                  ${cat.emoji}
+                </div>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-pastel-800 border border-pastel-200">
+                  ${escapeHtml(cat.name)}
+                </span>
+              </div>
+              <div>
+                <div class="font-extrabold text-sm text-pastel-950 leading-snug">${escapeHtml(item.title)}</div>
+                <div class="text-xs text-pastel-700 font-semibold mt-1 flex flex-wrap items-center gap-x-2">
+                  <span>${formatShortDate(item.date)}</span>
+                  ${item.store ? `<span>• ${escapeHtml(item.store)}</span>` : ''}
+                  ${item.qty ? `<span>• ${escapeHtml(item.qty)}</span>` : ''}
+                </div>
+                ${item.note ? `<p class="text-[11px] text-pastel-700 mt-1">${escapeHtml(item.note)}</p>` : ''}
+              </div>
+              <div class="flex items-center justify-between pt-2.5 border-t-2 border-pastel-100">
+                <div class="text-base font-black text-pastel-950 tabular-nums">${formatMoney(item.amount)}</div>
+                <div class="flex items-center gap-1.5">
+                  <button data-edit-id="${escapeHtml(item.id)}" aria-label="Edit" class="btn-pop-soft p-1.5 text-xs cursor-pointer">✏️</button>
+                  <button data-del-id="${escapeHtml(item.id)}" aria-label="Delete" class="btn-pop-white p-1.5 text-xs cursor-pointer">🗑️</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAnalytics(items) {
+        const expenses = items.filter(t => t.type === 'expense');
+        const totalInc = items.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+        const totalExp = expenses.reduce((s, t) => s + Number(t.amount || 0), 0);
+        const catTotals = getCategoryTotals(expenses);
+
+        const maxItem = expenses.reduce((best, cur) => (!best || Number(cur.amount) > Number(best.amount)) ? cur : best, null);
+        document.getElementById('statMaxPurchase').textContent = maxItem ? formatMoney(maxItem.amount) : '—';
+        document.getElementById('statMaxPurchaseName').textContent = maxItem ? `${maxItem.title} (${formatShortDate(maxItem.date)})` : tr('no_data');
+
+        document.getElementById('statTopCat').textContent = catTotals[0] ? `${catTotals[0].meta.emoji} ${catTotals[0].meta.name}` : '—';
+        document.getElementById('statTopCatVal').textContent = catTotals[0] ? formatMoney(catTotals[0].total) : tr('no_data');
+
+        const activeDays = new Set(expenses.map(e => e.date || TODAY)).size;
+        document.getElementById('statAvgDaily').textContent = activeDays > 0 ? formatMoney(totalExp / activeDays) : formatMoney(0);
+        document.getElementById('statDaysCount').textContent = activeDays > 0 ? tr('active_days', activeDays) : tr('no_data');
+
+        const barCanvas = document.getElementById('analyticsBarChart');
+        if (charts.analyticsBar) { charts.analyticsBar.destroy(); charts.analyticsBar = null; }
+        charts.analyticsBar = new Chart(barCanvas, {
+          type: 'bar',
+          data: {
+            labels: catTotals.length ? catTotals.map(c => `${c.meta.emoji} ${c.meta.name}`) : [tr('no_data')],
+            datasets: [{
+              label: tr('pie_spent'),
+              data: catTotals.length ? catTotals.map(c => c.total) : [0],
+              backgroundColor: catTotals.map((c, i) => c.meta.color || PASTEL_BLUES[i % PASTEL_BLUES.length]),
+              borderRadius: 10,
+              maxBarThickness: 38
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${formatMoney(ctx.raw)}` } } },
+            scales: {
+              x: {
+                beginAtZero: true,
+                grid: { color: '#E6F1FF' },
+                ticks: { color: '#2A5894', callback: (v) => v >= 1000000 ? `${(v / 1000000).toFixed(1)}M` : v >= 1000 ? `${Math.round(v / 1000)}k` : v }
+              },
+              y: { grid: { display: false }, ticks: { color: '#142B4A', font: { weight: '700', size: 11 } } }
+            }
+          }
+        });
+
+        const pieCanvas = document.getElementById('analyticsPieChart');
+        if (charts.analyticsPie) { charts.analyticsPie.destroy(); charts.analyticsPie = null; }
+        const remain = Math.max(0, totalInc - totalExp);
+        charts.analyticsPie = new Chart(pieCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: [tr('pie_spent'), tr('pie_saved')],
+            datasets: [{
+              data: (totalInc === 0 && totalExp === 0) ? [1, 1] : [totalExp, remain],
+              backgroundColor: ['#3B76C4', '#A6D0FC'],
+              borderWidth: 3,
+              borderColor: '#FFFFFF'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true, color: '#142B4A', font: { weight: '700' } } },
+              tooltip: { callbacks: { label: (ctx) => (totalInc === 0 && totalExp === 0) ? ` ${tr('no_data')}` : ` ${ctx.label}: ${formatMoney(ctx.raw)}` } }
+            }
+          }
+        });
+      }
+
+      function renderRewardsView(missions) {
+        const { xp, lvl, lvlName, nextXp, pct, isMax } = getXpAndLevel(missions);
+        const claimedCount = missions.filter(m => state.claimedRewards.includes(m.id)).length;
+        const readyCount = missions.filter(m => m.done && !state.claimedRewards.includes(m.id)).length;
+
+        document.getElementById('rewardsLevelHeadline').textContent = `${state.lang === 'uz' ? 'Daraja' : 'Уровень'} ${lvl} • ${lvlName}`;
+        document.getElementById('rewardsXpSummary').textContent = tr('xp_of_rewards', xp, claimedCount, missions.length);
+        document.getElementById('rewardsReadyCount').textContent = readyCount;
+        document.getElementById('rewardsNextLevelLabel').textContent = isMax ? tr('rewards_max_level') : tr('rewards_next_level');
+        document.getElementById('rewardsXpBarText').textContent = isMax ? `${xp} XP` : `${xp} / ${nextXp} XP`;
+        document.getElementById('rewardsXpBar').style.width = `${pct}%`;
+
+        const grid = document.getElementById('missionsGrid');
+        grid.innerHTML = missions.map(m => {
+          const isClaimed = state.claimedRewards.includes(m.id);
+          const isReady = m.done && !isClaimed;
+          const p = Math.min(100, Math.round((m.cur / m.target) * 100));
+          return `
+            <div class="glass-card rounded-[26px] p-5 flex flex-col justify-between gap-4 ${isReady ? 'ring-2 ring-pastel-500' : ''}">
+              <div class="flex items-start justify-between gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-pastel-100 border-2 border-pastel-200 text-2xl flex items-center justify-center shrink-0">
+                  ${m.emoji}
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-pastel-100 text-pastel-800 text-xs font-extrabold border border-pastel-200">
+                  +${m.xp} XP
+                </span>
+              </div>
+              <div>
+                <div class="font-extrabold text-base text-pastel-950">${escapeHtml(m.title)}</div>
+                <p class="text-xs text-pastel-700 font-medium mt-1">${escapeHtml(m.desc)}</p>
+              </div>
+              <div class="space-y-2.5">
+                <div class="w-full h-2.5 rounded-full bg-pastel-100 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-500 ${isClaimed ? 'bg-pastel-400' : 'bg-pastel-500'}" style="width:${p}%"></div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-pastel-700">${m.cur} / ${m.target}</span>
+                  ${isClaimed
+                    ? `<span class="text-xs font-extrabold text-pastel-700 bg-pastel-100 px-3 py-1 rounded-full">${escapeHtml(tr('mission_claimed'))}</span>`
+                    : isReady
+                      ? `<button data-claim-id="${m.id}" class="btn-pop-reward text-xs font-extrabold px-3.5 py-1.5 cursor-pointer">${escapeHtml(tr('mission_claim'))}</button>`
+                      : `<span class="text-[11px] font-bold text-pastel-600">${escapeHtml(tr('mission_locked'))}</span>`
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function getCategoryTotals(expenses) {
+        const map = {};
+        expenses.forEach(e => { map[e.category] = (map[e.category] || 0) + Number(e.amount || 0); });
+        return Object.keys(map)
+          .map(id => ({ id, total: map[id], meta: getCategoryMeta(id) }))
+          .sort((a, b) => b.total - a.total);
+      }
+
+      function emptyBox(emoji, title, subtitle) {
+        return `
+          <div class="flex flex-col items-center justify-center text-center py-6 px-4 rounded-2xl bg-pastel-50 border-2 border-dashed border-pastel-200">
+            <div class="text-3xl mb-1.5">${emoji}</div>
+            <div class="text-sm font-extrabold text-pastel-950">${escapeHtml(title)}</div>
+            <div class="text-xs text-pastel-700 font-medium mt-0.5">${escapeHtml(subtitle)}</div>
+          </div>
+        `;
+      }
+
+      function renderBanner() {
+        const show = state.isDemo && !state.bannerDismissed && state.transactions.length > 0;
+        document.getElementById('demoBanner').classList.toggle('hidden', !show);
+      }
+
+      function renderAll() {
+        applyStaticTranslations();
+        renderBanner();
+        renderQuickPresets();
+        const missions = computeMissions();
+        renderRewardsHeaderBadge(missions);
+        updateAuthUI();
+        const items = getFilteredByPeriod();
+        if (state.activeTab === 'dashboard') renderDashboard(items);
+        else if (state.activeTab === 'transactions') renderTransactions(items);
+        else if (state.activeTab === 'purchases') renderPurchases(items);
+        else if (state.activeTab === 'analytics') renderAnalytics(items);
+        else if (state.activeTab === 'rewards') renderRewardsView(missions);
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      // Modal logic
+      function renderModalCategories() {
+        const list = state.modalType === 'income' ? getIncomeCats() : getExpenseCats();
+        if (!list.some(c => c.id === state.modalCategory)) state.modalCategory = list[0].id;
+        const grid = document.getElementById('modalCategoryGrid');
+        const addLabel = state.lang === 'uz' ? "O'z kategoriya" : 'Своя категория';
+        grid.innerHTML = list.map(c => {
+          const active = state.modalCategory === c.id;
+          const dot = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${active ? '#FFFFFF' : (c.color || '#6AA7F2')}"></span>`;
+          return `
+            <button type="button" data-mcat="${escapeHtml(c.id)}" class="${active ? 'btn-pop-primary' : 'btn-pop-white'} px-2.5 py-1.5 text-xs font-bold flex items-center gap-1 cursor-pointer">
+              ${dot}<span>${c.emoji}</span> ${escapeHtml(state.lang === 'uz' ? (c.uz || c.ru) : (c.ru || c.uz))}
+            </button>
+          `;
+        }).join('') + `
+          <button type="button" id="openAddCatBtn" class="btn-pop-soft px-2.5 py-1.5 text-xs font-extrabold flex items-center gap-1 cursor-pointer border-dashed border-pastel-400">
+            <span>➕</span> ${addLabel}
+          </button>
+        `;
+      }
+
+      function setModalType(type) {
+        state.modalType = type;
+        const btnExp = document.getElementById('btnTypeExpense');
+        const btnInc = document.getElementById('btnTypeIncome');
+        const titleLabel = document.getElementById('txTitleLabel');
+        const titleInput = document.getElementById('txTitle');
+        const extra = document.getElementById('purchaseExtraFields');
+
+        if (type === 'income') {
+          btnInc.className = 'py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-pastel-500 text-white shadow-[0_3px_0_#3B76C4]';
+          btnExp.className = 'py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer text-pastel-900';
+          titleLabel.textContent = tr('lbl_title_inc');
+          titleInput.placeholder = tr('ph_title_inc');
+          extra.classList.add('hidden');
+        } else {
+          btnExp.className = 'py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer bg-pastel-800 text-white shadow-[0_3px_0_#1D3E6B]';
+          btnInc.className = 'py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer text-pastel-900';
+          titleLabel.textContent = tr('lbl_title_exp');
+          titleInput.placeholder = tr('ph_title_exp');
+          extra.classList.remove('hidden');
+        }
+        renderModalCategories();
+      }
+
+      function setExtraOpen(open) {
+        state.extraOpen = open;
+        document.getElementById('extraDetailsWrap').classList.toggle('hidden', !open);
+        document.getElementById('toggleExtraText').textContent = open ? tr('toggle_extra_hide') : tr('toggle_extra_show');
+      }
+
+      function openTxModal(defaultType = 'expense', editItem = null, preset = null) {
+        document.getElementById('txForm').reset();
+        document.getElementById('txId').value = editItem ? editItem.id : '';
+        document.getElementById('txModalTitle').textContent = editItem ? tr('modal_edit') : tr('modal_new');
+        document.getElementById('txTitle').value = editItem ? editItem.title : (preset ? (state.lang === 'uz' ? preset.uz : preset.ru) : '');
+        document.getElementById('txAmount').value = editItem ? editItem.amount : '';
+        document.getElementById('txDate').value = editItem ? editItem.date : TODAY;
+        document.getElementById('txStore').value = editItem ? (editItem.store || '') : '';
+        document.getElementById('txQty').value = editItem ? (editItem.qty || '') : '';
+        document.getElementById('txNote').value = editItem ? (editItem.note || '') : '';
+        state.modalCategory = editItem ? editItem.category : (preset ? preset.cat : (defaultType === 'income' ? 'salary' : 'groceries'));
+        setModalType(editItem ? editItem.type : (preset ? preset.type : defaultType));
+        const hasExtra = Boolean(editItem && (editItem.store || editItem.qty || editItem.note));
+        setExtraOpen(hasExtra);
+        document.getElementById('txModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('txAmount').focus(), 60);
+      }
+
+      function closeTxModal() {
+        document.getElementById('txModal').classList.add('hidden');
+      }
+
+      function exportCsv() {
+        const items = getFilteredByPeriod();
+        if (items.length === 0) {
+          showToast(tr('toast_no_export'), 'ℹ️');
+          return;
+        }
+        const rows = [tr('csv_headers')];
+        items.forEach(t => {
+          rows.push([
+            t.date,
+            t.type === 'income' ? tr('csv_inc') : tr('csv_exp'),
+            t.title,
+            getCategoryMeta(t.category).name,
+            t.amount,
+            state.currency,
+            t.store || '',
+            t.qty || '',
+            t.note || ''
+          ]);
+        });
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `budget_${TODAY}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(tr('toast_csv'), '📥');
+      }
+
+      // Events
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.goto)));
+      document.querySelectorAll('.period-btn').forEach(btn => btn.addEventListener('click', () => setPeriod(btn.dataset.period)));
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.lang = btn.dataset.lang === 'uz' ? 'uz' : 'ru';
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById('currencySelect').addEventListener('change', (e) => {
+        state.currency = e.target.value;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('openAddBtn').addEventListener('click', () => openTxModal('expense'));
+      document.getElementById('quickAddExpenseBtn').addEventListener('click', () => openTxModal('expense'));
+      document.getElementById('quickAddIncomeBtn').addEventListener('click', () => openTxModal('income'));
+      document.getElementById('addPurchaseViewBtn').addEventListener('click', () => openTxModal('expense'));
+      document.getElementById('closeTxModal').addEventListener('click', closeTxModal);
+      document.getElementById('cancelTxBtn').addEventListener('click', closeTxModal);
+      document.getElementById('btnTypeExpense').addEventListener('click', () => setModalType('expense'));
+      document.getElementById('btnTypeIncome').addEventListener('click', () => setModalType('income'));
+      document.getElementById('toggleExtraBtn').addEventListener('click', () => setExtraOpen(!state.extraOpen));
+
+      document.getElementById('modalCategoryGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mcat]');
+        if (!btn) return;
+        state.modalCategory = btn.dataset.mcat;
+        renderModalCategories();
+      });
+
+      document.getElementById('txForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('txId').value;
+        const payload = {
+          id: id || ('t_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          type: state.modalType,
+          title: document.getElementById('txTitle').value.trim(),
+          amount: Number(document.getElementById('txAmount').value),
+          date: document.getElementById('txDate').value || TODAY,
+          category: state.modalCategory,
+          store: state.modalType === 'expense' ? document.getElementById('txStore').value.trim() : '',
+          qty: state.modalType === 'expense' ? document.getElementById('txQty').value.trim() : '',
+          note: document.getElementById('txNote').value.trim()
+        };
+        if (!payload.title || !(payload.amount > 0)) return;
+        if (id) {
+          const idx = state.transactions.findIndex(t => t.id === id);
+          if (idx !== -1) state.transactions[idx] = payload;
+          showToast(tr('toast_updated'), '✅');
+        } else {
+          state.transactions.unshift(payload);
+          showToast(payload.type === 'income' ? tr('toast_added_inc') : tr('toast_added_exp'), payload.type === 'income' ? '💰' : '🛍️');
+        }
+        saveState();
+        closeTxModal();
+        renderAll();
+      });
+
+      document.body.addEventListener('click', (e) => {
+        const presetBtn = e.target.closest('[data-preset]');
+        if (presetBtn) {
+          const preset = QUICK_PRESETS[Number(presetBtn.dataset.preset)];
+          if (preset) openTxModal(preset.type, null, preset);
+          return;
+        }
+        const claimBtn = e.target.closest('[data-claim-id]');
+        if (claimBtn) {
+          const mid = claimBtn.dataset.claimId;
+          const m = computeMissions().find(x => x.id === mid);
+          if (m && m.done && !state.claimedRewards.includes(mid)) {
+            state.claimedRewards.push(mid);
+            saveState();
+            fireConfetti();
+            showToast(tr('toast_reward', m.xp), '🏆');
+            renderAll();
+          }
+          return;
+        }
+        const editBtn = e.target.closest('[data-edit-id]');
+        if (editBtn) {
+          const item = state.transactions.find(t => t.id === editBtn.dataset.editId);
+          if (item) openTxModal(item.type, item);
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-id]');
+        if (delBtn) {
+          const item = state.transactions.find(t => t.id === delBtn.dataset.delId);
+          if (!item) return;
+          openConfirm(tr('confirm_del_title'), tr('confirm_del_msg', item.title, formatMoney(item.amount)), () => {
+            state.transactions = state.transactions.filter(t => t.id !== item.id);
+            saveState();
+            renderAll();
+            showToast(tr('toast_deleted'), '🗑️');
+          });
+          return;
+        }
+        const chipBtn = e.target.closest('[data-pcat]');
+        if (chipBtn) {
+          state.purchaseCat = chipBtn.dataset.pcat;
+          renderAll();
+        }
+      });
+
+      document.getElementById('txSearchInput').addEventListener('input', renderAll);
+      document.getElementById('txTypeFilter').addEventListener('change', renderAll);
+      document.getElementById('txCategoryFilter').addEventListener('change', renderAll);
+      document.getElementById('purchaseSearchInput').addEventListener('input', renderAll);
+
+      document.getElementById('openLimitBtn').addEventListener('click', () => {
+        document.getElementById('limitInput').value = state.monthlyLimit || 0;
+        const cfg = CURRENCIES[state.currency] || CURRENCIES.UZS;
+        document.getElementById('limitCurrLabel').textContent = state.lang === 'uz' ? cfg.symbolUz : cfg.symbolRu;
+        document.getElementById('limitModal').classList.remove('hidden');
+      });
+      document.getElementById('closeLimitModal').addEventListener('click', () => document.getElementById('limitModal').classList.add('hidden'));
+      document.getElementById('cancelLimitBtn').addEventListener('click', () => document.getElementById('limitModal').classList.add('hidden'));
+      document.getElementById('limitForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.monthlyLimit = Math.max(0, Number(document.getElementById('limitInput').value) || 0);
+        saveState();
+        document.getElementById('limitModal').classList.add('hidden');
+        renderAll();
+        showToast(tr('toast_limit_saved'), '🎯');
+      });
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        const fn = confirmCallback;
+        closeConfirm();
+        if (typeof fn === 'function') fn();
+      });
+
+      document.getElementById('clearDemoBtn').addEventListener('click', () => {
+        openConfirm(tr('confirm_clear_title'), tr('confirm_clear_msg'), () => {
+          state.transactions = [];
+          state.claimedRewards = [];
+          state.isDemo = false;
+          state.bannerDismissed = true;
+          saveState();
+          renderAll();
+          showToast(tr('toast_cleared'), '🌱');
+        });
+      });
+      document.getElementById('dismissBannerBtn').addEventListener('click', () => {
+        state.bannerDismissed = true;
+        saveState();
+        renderBanner();
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+      // Custom Category Modal Logic
+      let selectedCatColor = '#F25F5C';
+      let selectedCatEmoji = '✨';
+
+      function renderCatModalContent() {
+        const isUz = state.lang === 'uz';
+        document.getElementById('catModalTitle').textContent = isUz ? '➕ Yangi kategoriya' : '➕ Новая категория';
+        document.getElementById('catNameLabel').textContent = isUz ? 'Kategoriya nomi' : 'Название категории';
+        document.getElementById('catNameInput').placeholder = isUz ? 'Masalan: Kosmetika, Sport, Ta’lim...' : 'Например: Косметика, Спорт, Учёба...';
+        document.getElementById('catEmojiLabel').textContent = isUz ? 'Smaylik' : 'Смайлик';
+        document.getElementById('catColorLabel').textContent = isUz ? 'Rang' : 'Цвет на колесе';
+        document.getElementById('cancelCatBtn').textContent = isUz ? 'Bekor qilish' : 'Отмена';
+        document.getElementById('saveCatBtn').textContent = isUz ? 'Yaratish' : 'Создать';
+        document.getElementById('customCatListTitle').textContent = isUz ? 'Sizning kategoriyalaringiz' : 'Ваши категории';
+
+        document.getElementById('catEmojiPicker').innerHTML = CUSTOM_EMOJI_CHOICES.map(em => `
+          <button type="button" data-pick-emoji="${em}" class="w-8 h-8 rounded-xl border-2 text-base flex items-center justify-center cursor-pointer transition ${selectedCatEmoji === em ? 'bg-pastel-100 border-pastel-500 scale-105' : 'bg-white border-pastel-200 hover:bg-pastel-50'}">${em}</button>
+        `).join('');
+        document.getElementById('catEmojiInput').value = selectedCatEmoji;
+
+        document.getElementById('catColorSwatches').innerHTML = CUSTOM_COLOR_CHOICES.map(col => `
+          <button type="button" data-pick-color="${col}" class="w-7 h-7 rounded-full border-2 cursor-pointer transition ${selectedCatColor.toLowerCase() === col.toLowerCase() ? 'border-pastel-950 scale-110' : 'border-white shadow-sm'}" style="background:${col}"></button>
+        `).join('');
+        document.getElementById('catColorInput').value = selectedCatColor;
+
+        const customOfType = state.customCategories.filter(c => c.type === state.modalType);
+        const wrap = document.getElementById('customCatListWrap');
+        const listEl = document.getElementById('customCatList');
+        if (customOfType.length === 0) {
+          wrap.classList.add('hidden');
+        } else {
+          wrap.classList.remove('hidden');
+          listEl.innerHTML = customOfType.map(c => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pastel-50 border border-pastel-200 text-[11px] font-bold text-pastel-900">
+              <span class="w-2 h-2 rounded-full" style="background:${c.color}"></span>
+              ${escapeHtml(c.emoji)} ${escapeHtml(isUz ? (c.uz || c.ru) : (c.ru || c.uz))}
+              <button type="button" data-del-cat="${escapeHtml(c.id)}" class="ml-0.5 text-pastel-600 hover:text-red-500 cursor-pointer" aria-label="Delete">×</button>
+            </span>
+          `).join('');
+        }
+      }
+
+      function openCatModal() {
+        document.getElementById('catNameInput').value = '';
+        selectedCatEmoji = '✨';
+        selectedCatColor = '#F25F5C';
+        renderCatModalContent();
+        document.getElementById('catModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('catNameInput').focus(), 50);
+      }
+
+      function closeCatModal() {
+        document.getElementById('catModal').classList.add('hidden');
+      }
+
+      document.getElementById('modalCategoryGrid').addEventListener('click', (e) => {
+        if (e.target.closest('#openAddCatBtn')) {
+          openCatModal();
+        }
+      });
+
+      document.getElementById('closeCatModal').addEventListener('click', closeCatModal);
+      document.getElementById('cancelCatBtn').addEventListener('click', closeCatModal);
+
+      document.getElementById('catEmojiPicker').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pick-emoji]');
+        if (!b) return;
+        selectedCatEmoji = b.dataset.pickEmoji;
+        renderCatModalContent();
+      });
+      document.getElementById('catEmojiInput').addEventListener('input', (e) => {
+        if (e.target.value.trim()) selectedCatEmoji = e.target.value.trim();
+      });
+
+      document.getElementById('catColorSwatches').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pick-color]');
+        if (!b) return;
+        selectedCatColor = b.dataset.pickColor;
+        renderCatModalContent();
+      });
+      document.getElementById('catColorInput').addEventListener('input', (e) => {
+        selectedCatColor = e.target.value;
+      });
+
+      document.getElementById('customCatList').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-del-cat]');
+        if (!b) return;
+        const cid = b.dataset.delCat;
+        state.customCategories = state.customCategories.filter(c => c.id !== cid);
+        saveState();
+        renderCatModalContent();
+        renderModalCategories();
+        renderAll();
+        showToast(state.lang === 'uz' ? "Kategoriya o'chirildi" : 'Категория удалена', '🗑️');
+      });
+
+      document.getElementById('catForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('catNameInput').value.trim();
+        if (!name) return;
+        const emoji = (document.getElementById('catEmojiInput').value || '').trim() || selectedCatEmoji || '✨';
+        const color = document.getElementById('catColorInput').value || selectedCatColor || '#6AA7F2';
+        const newCat = {
+          id: 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          type: state.modalType,
+          emoji,
+          ru: name,
+          uz: name,
+          color
+        };
+        state.customCategories.push(newCat);
+        state.modalCategory = newCat.id;
+        saveState();
+        closeCatModal();
+        renderModalCategories();
+        renderAll();
+        showToast(state.lang === 'uz' ? `«${name}» qo'shildi!` : `Категория «${name}» добавлена!`, emoji);
+      });
+
+      // ---- Supabase Cloud Sync ----
+      function getCloudPayload() {
+        return {
+          transactions: state.transactions,
+          currency: state.currency,
+          lang: state.lang,
+          monthlyLimit: state.monthlyLimit,
+          claimedRewards: state.claimedRewards,
+          customCategories: state.customCategories,
+          isDemo: state.isDemo,
+          bannerDismissed: state.bannerDismissed
+        };
+      }
+
+      function applyCloudPayload(p) {
+        if (!p || typeof p !== 'object') return;
+        if (Array.isArray(p.transactions)) state.transactions = p.transactions;
+        if (CURRENCIES[p.currency]) state.currency = p.currency;
+        if (p.lang === 'uz' || p.lang === 'ru') state.lang = p.lang;
+        if (typeof p.monthlyLimit === 'number') state.monthlyLimit = p.monthlyLimit;
+        if (Array.isArray(p.claimedRewards)) state.claimedRewards = p.claimedRewards;
+        if (Array.isArray(p.customCategories)) state.customCategories = p.customCategories;
+        if (typeof p.isDemo === 'boolean') state.isDemo = p.isDemo;
+        if (typeof p.bannerDismissed === 'boolean') state.bannerDismissed = p.bannerDismissed;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getCloudPayload())); } catch (e) {}
+        document.getElementById('currencySelect').value = state.currency;
+        renderAll();
+      }
+
+      function updateAuthUI() {
+        const isUz = state.lang === 'uz';
+        const btnIcon = document.getElementById('authBtnIcon');
+        const btnText = document.getElementById('authBtnText');
+        const outView = document.getElementById('authSignedOutView');
+        const inView = document.getElementById('authSignedInView');
+
+        document.getElementById('authModalTitle').textContent = isUz ? '☁️ Bulutli sinxronizatsiya' : '☁️ Облачная синхронизация';
+        document.getElementById('authIntroText').textContent = isUz
+          ? "Barcha yozuvlar, kategoriyalar va mukofotlar qurilmalar o'rtasida saqlanishi uchun kiring yoki ro'yxatdan o'ting."
+          : 'Войдите или создайте аккаунт, чтобы ваши записи, категории и награды синхронизировались между всеми устройствами.';
+        document.getElementById('authTabLogin').textContent = isUz ? 'Kirish' : 'Вход';
+        document.getElementById('authTabSignup').textContent = isUz ? "Ro'yxatdan o'tish" : 'Регистрация';
+        document.getElementById('authPasswordLabel').textContent = isUz ? 'Parol' : 'Пароль';
+        document.getElementById('authPassword').placeholder = isUz ? 'Kamida 6 ta belgi' : 'Минимум 6 символов';
+        document.getElementById('authSubmitBtn').textContent = authMode === 'login' ? (isUz ? 'Kirish' : 'Войти') : (isUz ? "Ro'yxatdan o'tish" : 'Создать аккаунт');
+        document.getElementById('syncNowBtn').textContent = isUz ? '🔄 Hozir sinxronizatsiya qilish' : '🔄 Синхронизировать сейчас';
+        document.getElementById('authLogoutBtn').textContent = isUz ? '🚪 Akkauntdan chiqish' : '🚪 Выйти из аккаунта';
+
+        const tabL = document.getElementById('authTabLogin');
+        const tabS = document.getElementById('authTabSignup');
+        tabL.className = `py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${authMode === 'login' ? 'bg-white text-pastel-900 shadow-sm' : 'text-pastel-700'}`;
+        tabS.className = `py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${authMode === 'signup' ? 'bg-white text-pastel-900 shadow-sm' : 'text-pastel-700'}`;
+
+        if (currentUser) {
+          btnIcon.textContent = isSyncing ? '🔄' : '✅';
+          btnText.textContent = isUz ? 'Sinxron' : 'Облако';
+          outView.classList.add('hidden');
+          inView.classList.remove('hidden');
+          document.getElementById('authUserEmail').textContent = currentUser.email || 'Account';
+        } else {
+          btnIcon.textContent = '☁️';
+          btnText.textContent = isUz ? 'Kirish' : 'Вход';
+          outView.classList.remove('hidden');
+          inView.classList.add('hidden');
+        }
+      }
+
+      function setAuthMessage(text, isError) {
+        const el = document.getElementById('authMsg');
+        if (!text) { el.classList.add('hidden'); return; }
+        el.textContent = text;
+        el.className = `text-xs font-bold rounded-xl px-3 py-2 ${isError ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-pastel-100 text-pastel-900 border border-pastel-200'}`;
+      }
+
+      function setSyncStatus(text) {
+        const el = document.getElementById('authSyncStatus');
+        if (el) el.textContent = text;
+      }
+
+      async function pushToCloud(silent = true) {
+        if (!sbClient || !currentUser) return;
+        isSyncing = true;
+        updateAuthUI();
+        setSyncStatus(state.lang === 'uz' ? '⏳ Saqlanmoqda...' : '⏳ Сохраняем в облако...');
+        try {
+          const { error } = await sbClient
+            .from('user_budgets')
+            .upsert({
+              user_id: currentUser.id,
+              data: getCloudPayload(),
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'user_id' });
+          if (error) throw error;
+          setSyncStatus(state.lang === 'uz' ? '✅ Sinxronlashtirildi' : '✅ Синхронизировано');
+          if (!silent) showToast(state.lang === 'uz' ? 'Bulutga saqlandi!' : 'Данные сохранены в облако!', '☁️');
+        } catch (err) {
+          setSyncStatus(state.lang === 'uz' ? '⚠️ Xatolik: ' + (err.message || err) : '⚠️ Ошибка синхронизации');
+          if (!silent) showToast(state.lang === 'uz' ? 'Sinxronizatsiya xatosi' : 'Не удалось синхронизировать', '⚠️');
+        } finally {
+          isSyncing = false;
+          updateAuthUI();
+        }
+      }
+
+      async function pullFromCloud(silent = true) {
+        if (!sbClient || !currentUser) return;
+        isSyncing = true;
+        updateAuthUI();
+        setSyncStatus(state.lang === 'uz' ? '⏳ Yuklanmoqda...' : '⏳ Загружаем из облака...');
+        try {
+          const { data, error } = await sbClient
+            .from('user_budgets')
+            .select('data')
+            .eq('user_id', currentUser.id)
+            .maybeSingle();
+          if (error) throw error;
+          if (data && data.data && Array.isArray(data.data.transactions)) {
+            applyCloudPayload(data.data);
+            setSyncStatus(state.lang === 'uz' ? '✅ Sinxronlashtirildi' : '✅ Синхронизировано');
+            if (!silent) showToast(state.lang === 'uz' ? 'Bulutdan yuklandi!' : 'Данные обновлены из облака!', '☁️');
+          } else {
+            await pushToCloud(true);
+            setSyncStatus(state.lang === 'uz' ? '✅ Birinchi marta saqlandi' : '✅ Первая копия сохранена');
+          }
+        } catch (err) {
+          setSyncStatus(state.lang === 'uz' ? '⚠️ Xatolik: ' + (err.message || err) : '⚠️ Ошибка загрузки');
+          if (!silent) showToast(state.lang === 'uz' ? 'Yuklashda xatolik' : 'Не удалось загрузить из облака', '⚠️');
+        } finally {
+          isSyncing = false;
+          updateAuthUI();
+        }
+      }
+
+      function scheduleCloudSync() {
+        if (!sbClient || !currentUser) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => { pushToCloud(true); }, 450);
+      }
+
+      function openAuthModal() {
+        setAuthMessage('');
+        updateAuthUI();
+        document.getElementById('authModal').classList.remove('hidden');
+      }
+
+      function closeAuthModal() {
+        document.getElementById('authModal').classList.add('hidden');
+      }
+
+      document.getElementById('openAuthBtn').addEventListener('click', openAuthModal);
+      document.getElementById('closeAuthModal').addEventListener('click', closeAuthModal);
+      document.getElementById('authTabLogin').addEventListener('click', () => { authMode = 'login'; setAuthMessage(''); updateAuthUI(); });
+      document.getElementById('authTabSignup').addEventListener('click', () => { authMode = 'signup'; setAuthMessage(''); updateAuthUI(); });
+
+      document.getElementById('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sbClient) {
+          setAuthMessage(state.lang === 'uz' ? 'Supabase ulanmadi. Internetni tekshiring.' : 'Не удалось подключиться к облаку. Проверьте интернет.', true);
+          return;
+        }
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+        setAuthMessage('');
+        const submitBtn = document.getElementById('authSubmitBtn');
+        submitBtn.disabled = true;
+        try {
+          if (authMode === 'login') {
+            const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            currentUser = data.user;
+            updateAuthUI();
+            await pullFromCloud(false);
+          } else {
+            const { data, error } = await sbClient.auth.signUp({ email, password });
+            if (error) throw error;
+            if (data.session && data.user) {
+              currentUser = data.user;
+              updateAuthUI();
+              await pushToCloud(false);
+            } else {
+              setAuthMessage(
+                state.lang === 'uz'
+                  ? "Ro'yxatdan o'tdingiz! Email pochtangizga kelgan havolani tasdiqlang."
+                  : 'Готово! Проверьте почту и перейдите по ссылке для подтверждения.',
+                false
+              );
+            }
+          }
+        } catch (err) {
+          setAuthMessage(err.message || (state.lang === 'uz' ? 'Xatolik yuz berdi' : 'Ошибка входа'), true);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      document.getElementById('syncNowBtn').addEventListener('click', async () => {
+        await pullFromCloud(false);
+      });
+
+      document.getElementById('authLogoutBtn').addEventListener('click', async () => {
+        if (sbClient) {
+          try { await sbClient.auth.signOut(); } catch (e) {}
+        }
+        currentUser = null;
+        updateAuthUI();
+        showToast(state.lang === 'uz' ? 'Akkauntdan chiqdingiz' : 'Вы вышли из аккаунта', '👋');
+      });
+
+      async function initSupabase() {
+        try {
+          if (window.supabase && typeof window.supabase.createClient === 'function') {
+            sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            const { data } = await sbClient.auth.getSession();
+            if (data && data.session && data.session.user) {
+              currentUser = data.session.user;
+              updateAuthUI();
+              await pullFromCloud(true);
+            }
+            sbClient.auth.onAuthStateChange((event, session) => {
+              currentUser = session ? session.user : null;
+              updateAuthUI();
+            });
+          }
+        } catch (e) {}
+        updateAuthUI();
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeTxModal();
+          closeConfirm();
+          document.getElementById('limitModal').classList.add('hidden');
+          closeCatModal();
+          closeAuthModal();
+        }
+      });
+
+      loadState();
+      document.getElementById('currencySelect').value = state.currency;
+      renderAll();
+      initSupabase();
+    })();
+  </script>
+</body>
+</html>
