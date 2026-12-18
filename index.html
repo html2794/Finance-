@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ФинПоток — Бюджет и Долги</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <style>
+    :root {
+      --bg: #F6F7F2;
+      --card: #FFFFFF;
+      --screen: #EEF1E6;
+      --line: #DDE2D2;
+      --olive: #7D8C63;
+      --olive-dark: #687651;
+      --ink: #2E3425;
+      --muted: #707764;
+      --terra: #A86457;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 8px 26px -18px rgba(46, 52, 37, 0.2);
+    }
+
+    .screen {
+      background: var(--screen);
+      border: 1px solid #D5DCC7;
+      border-radius: 18px;
+    }
+
+    .seg-wrap {
+      background: var(--screen);
+      border: 1px solid #D5DCC7;
+      border-radius: 14px;
+      padding: 3px;
+    }
+
+    .seg-btn {
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--ink);
+      box-shadow: 0 2px 6px -2px rgba(46, 52, 37, 0.12);
+    }
+
+    .btn-olive {
+      background: var(--olive);
+      color: #FFFFFF;
+      border: 1px solid var(--olive);
+      border-radius: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, transform 0.08s ease;
+    }
+    .btn-olive:hover { background: var(--olive-dark); }
+    .btn-olive:active { transform: scale(0.97); }
+
+    .btn-terra {
+      background: #F7F2EF;
+      color: var(--terra);
+      border: 1px solid #E3D2CC;
+      border-radius: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, transform 0.08s ease;
+    }
+    .btn-terra:hover { background: #EFE6E1; }
+    .btn-terra:active { transform: scale(0.97); }
+
+    .btn-ghost {
+      background: #FFFFFF;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+    .btn-ghost:hover { background: var(--screen); }
+    .btn-ghost:active { transform: scale(0.97); }
+
+    .tiny-btn {
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .tiny-btn:hover { background: var(--screen); color: var(--ink); }
+
+    .key-btn {
+      background: #F9FAF6;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.1s ease, transform 0.07s ease;
+      user-select: none;
+    }
+    .key-btn:hover { background: #EEF1E7; }
+    .key-btn:active { transform: scale(0.95); background: #E3E8DA; }
+
+    .cat-row {
+      background: #F9FAF6;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .cat-row:hover {
+      background: #F1F4EC;
+      border-color: #C7D0B6;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.16s ease-out; }
+  </style>
+</head>
+<body>
+  <main class="max-w-md mx-auto px-4 py-5 pb-16 space-y-4">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-2 px-0.5">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#7D8C63] shrink-0"></span>
+        <span id="brandTitle" class="text-sm font-semibold tracking-tight text-[#2E3425] truncate">ФинПоток</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="langBtn" class="tiny-btn">RU</button>
+        <button id="authBtn" class="tiny-btn flex items-center gap-1">
+          <span id="authDot" class="w-1.5 h-1.5 rounded-full bg-[#B9C2AA]"></span>
+          <span id="authLabel">Вход</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Window Switcher: Budget vs Debts -->
+    <div class="seg-wrap grid grid-cols-2 gap-1">
+      <button id="tabBudget" class="seg-btn active">Бюджет</button>
+      <button id="tabDebts" class="seg-btn">Долги</button>
+    </div>
+
+    <!-- Breadcrumb Bar (visible when inside any category) -->
+    <div id="breadcrumbBar" class="hidden flex items-center gap-1.5 text-xs font-medium text-[#707764] px-1 overflow-x-auto whitespace-nowrap"></div>
+
+    <!-- Summary Screen -->
+    <section class="card p-4 space-y-3">
+      <div class="screen px-4 py-3.5 space-y-1.5">
+        <div class="flex items-center justify-between text-[11px] font-medium text-[#707764]">
+          <span id="summaryLabel">Баланс</span>
+          <span id="summaryCount" class="tabular-nums">0</span>
+        </div>
+        <div id="summaryMain" class="text-3xl font-semibold tracking-tight tabular-nums text-[#2E3425] truncate">0 сум</div>
+        <div class="flex items-center justify-between text-xs font-medium pt-1 border-t border-[#D5DCC7]/80">
+          <span id="summaryPos" class="text-[#5C6B45] tabular-nums">+0</span>
+          <span id="summaryNeg" class="text-[#A86457] tabular-nums">−0</span>
+        </div>
+      </div>
+
+      <!-- Primary Actions -->
+      <div class="grid grid-cols-3 gap-2">
+        <button id="openAddCatBtn" class="btn-ghost py-2.5 px-2 text-xs leading-tight">+ Категория</button>
+        <button id="openAddPosBtn" class="btn-olive py-2.5 px-2 text-xs leading-tight">+ Доход</button>
+        <button id="openAddNegBtn" class="btn-terra py-2.5 px-2 text-xs leading-tight">− Расход</button>
+      </div>
+    </section>
+
+    <!-- Nested Categories Section -->
+    <section class="card p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 id="catsHeading" class="text-xs font-semibold text-[#707764] uppercase tracking-wider">Категории</h2>
+        <span id="catsCount" class="text-[11px] text-[#8E9583] tabular-nums">0</span>
+      </div>
+      <div id="categoriesList" class="space-y-2"></div>
+    </section>
+
+    <!-- Entries Section (for current level) -->
+    <section class="card p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 id="entriesHeading" class="text-xs font-semibold text-[#707764] uppercase tracking-wider">Записи</h2>
+        <span id="entriesCount" class="text-[11px] text-[#8E9583] tabular-nums">0</span>
+      </div>
+      <div id="entriesList" class="divide-y divide-[#EEF1E6]"></div>
+    </section>
+
+  </main>
+
+  <!-- Add / Edit Category Modal -->
+  <div id="catModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2E3425]/30 backdrop-blur-[2px]">
+    <form id="catForm" class="card w-full max-w-[300px] p-5 space-y-3.5 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 id="catModalTitle" class="text-sm font-semibold text-[#2E3425]">Новая категория</h3>
+        <button type="button" id="closeCatModal" class="text-[#707764] hover:text-[#2E3425] text-lg leading-none cursor-pointer">×</button>
+      </div>
+      <div id="catParentHint" class="hidden text-[11px] text-[#707764] bg-[#EEF1E6] px-2.5 py-1.5 rounded-lg truncate"></div>
+      <input id="catNameInput" type="text" required maxlength="36" placeholder="Название категории..."
+        class="w-full px-3 py-2.5 rounded-xl bg-[#F9FAF6] border border-[#DDE2D2] text-sm text-[#2E3425] placeholder:text-[#9AA18F] focus:outline-none focus:border-[#7D8C63]" />
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="cancelCatBtn" class="tiny-btn py-2 text-xs">Отмена</button>
+        <button type="submit" id="saveCatBtn" class="btn-olive py-2 text-xs">Сохранить</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Calculator Entry Modal (for adding or editing amount + note) -->
+  <div id="entryModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2E3425]/30 backdrop-blur-[2px]">
+    <form id="entryForm" class="card w-full max-w-[320px] p-4 space-y-3 fade-in">
+      <div class="flex items-center justify-between px-0.5">
+        <h3 id="entryModalTitle" class="text-sm font-semibold text-[#2E3425]">Добавить</h3>
+        <button type="button" id="closeEntryModal" class="text-[#707764] hover:text-[#2E3425] text-lg leading-none cursor-pointer">×</button>
+      </div>
+
+      <div id="entryDisplay" class="screen px-3.5 py-2.5 text-right text-2xl font-semibold tabular-nums text-[#2E3425] truncate">0</div>
+
+      <input id="entryNoteInput" type="text" maxlength="40" placeholder="Надпись (необязательно)"
+        class="w-full px-3 py-2 rounded-xl bg-[#F9FAF6] border border-[#DDE2D2] text-xs text-[#2E3425] placeholder:text-[#9AA18F] focus:outline-none focus:border-[#7D8C63]" />
+
+      <div id="modalKeypad" class="grid grid-cols-3 gap-1.5">
+        <button type="button" data-k="7" class="key-btn">7</button>
+        <button type="button" data-k="8" class="key-btn">8</button>
+        <button type="button" data-k="9" class="key-btn">9</button>
+
+        <button type="button" data-k="4" class="key-btn">4</button>
+        <button type="button" data-k="5" class="key-btn">5</button>
+        <button type="button" data-k="6" class="key-btn">6</button>
+
+        <button type="button" data-k="1" class="key-btn">1</button>
+        <button type="button" data-k="2" class="key-btn">2</button>
+        <button type="button" data-k="3" class="key-btn">3</button>
+
+        <button type="button" data-k="000" class="key-btn text-sm text-[#707764]">000</button>
+        <button type="button" data-k="0" class="key-btn">0</button>
+        <button type="button" data-k="back" class="key-btn text-base text-[#707764]">⌫</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-0.5">
+        <button type="button" id="cancelEntryBtn" class="btn-ghost py-2.5 text-xs">Отмена</button>
+        <button type="submit" id="saveEntryBtn" class="btn-olive py-2.5 text-xs">Сохранить</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#2E3425]/30 backdrop-blur-[2px]">
+    <div class="card w-full max-w-[270px] p-5 space-y-4 text-center fade-in">
+      <p id="confirmText" class="text-sm font-medium text-[#2E3425]">Удалить?</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="confirmNo" class="tiny-btn py-2 text-xs">Отмена</button>
+        <button id="confirmYes" class="btn-terra py-2 text-xs">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Auth Modal (Supabase) -->
+  <div id="authModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#2E3425]/30 backdrop-blur-[2px]">
+    <div class="card w-full max-w-[300px] p-5 space-y-3.5 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 id="authTitle" class="text-sm font-semibold text-[#2E3425]">Синхронизация</h3>
+        <button id="closeAuthModal" class="text-[#707764] hover:text-[#2E3425] text-lg leading-none cursor-pointer">×</button>
+      </div>
+
+      <div id="authOutView" class="space-y-3">
+        <div class="seg-wrap grid grid-cols-2 gap-1">
+          <button type="button" id="authTabLogin" class="seg-btn active text-xs py-1.5">Вход</button>
+          <button type="button" id="authTabSignup" class="seg-btn text-xs py-1.5">Регистрация</button>
+        </div>
+        <form id="authForm" class="space-y-2.5">
+          <input id="authEmail" type="email" required placeholder="Email"
+            class="w-full px-3 py-2 rounded-xl bg-[#F9FAF6] border border-[#DDE2D2] text-xs focus:outline-none focus:border-[#7D8C63]" />
+          <input id="authPass" type="password" required minlength="6" placeholder="Пароль (6+)"
+            class="w-full px-3 py-2 rounded-xl bg-[#F9FAF6] border border-[#DDE2D2] text-xs focus:outline-none focus:border-[#7D8C63]" />
+          <div id="authMsg" class="hidden text-[11px] font-medium p-2 rounded-lg"></div>
+          <button type="submit" id="authSubmitBtn" class="btn-olive w-full py-2 text-xs">Войти</button>
+        </form>
+      </div>
+
+      <div id="authInView" class="hidden space-y-3 text-center">
+        <div id="authUserEmail" class="text-xs font-medium text-[#2E3425] break-all"></div>
+        <div id="authStatus" class="text-[11px] text-[#707764]">Синхронизировано</div>
+        <button id="syncBtn" class="btn-olive w-full py-2 text-xs">Обновить</button>
+        <button id="logoutBtn" class="tiny-btn w-full py-2 text-xs">Выйти</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'finpotok_pastel_v2';
+      const SUPABASE_URL = 'https://rphqqcjvzjsaszavbysh.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_X5lGVPL_WPRR48lUqad6nw_DBIJUoMo';
+
+      const T = {
+        ru: {
+          brand: 'ФинПоток',
+          tab_budget: 'Бюджет',
+          tab_debts: 'Долги',
+          balance: 'Баланс',
+          debts_total: 'Долги (итог)',
+          add_cat: '+ Категория',
+          inc_btn: '+ Доход',
+          exp_btn: '− Расход',
+          debt_pos_btn: '+ Мне должны',
+          debt_neg_btn: '− Я должна',
+          inc_def: 'Доход',
+          exp_def: 'Расход',
+          debt_pos_def: 'Мне должны',
+          debt_neg_def: 'Я должна',
+          root_budget: 'Все категории',
+          root_debts: 'Все долги',
+          cats_heading: 'Категории',
+          subcats_heading: 'Подкатегории',
+          entries_heading: 'Записи',
+          empty_cats: 'Категорий пока нет — нажмите «+ Категория»',
+          empty_entries: 'Записей здесь пока нет',
+          new_cat: 'Новая категория',
+          edit_cat: 'Изменить категорию',
+          inside: 'Внутри: ',
+          cat_ph: 'Название категории...',
+          note_ph: 'Надпись (необязательно)',
+          cancel: 'Отмена',
+          save: 'Сохранить',
+          del: 'Удалить',
+          del_cat_q: (n) => `Удалить категорию «${n}» и всё внутри?`,
+          del_entry_q: (n) => `Удалить «${n}»?`,
+          edit_entry: 'Изменить запись',
+          login: 'Вход',
+          signup: 'Регистрация',
+          sync_title: 'Синхронизация',
+          synced: 'Синхронизировано',
+          saving: 'Сохранение...',
+          refresh: 'Обновить',
+          logout: 'Выйти',
+          pass_ph: 'Пароль (6+)',
+          sum: 'сум',
+          months: ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек']
+        },
+        uz: {
+          brand: 'FinOqim',
+          tab_budget: 'Byudjet',
+          tab_debts: 'Qarzlar',
+          balance: 'Balans',
+          debts_total: 'Qarzlar (jami)',
+          add_cat: '+ Kategoriya',
+          inc_btn: '+ Daromad',
+          exp_btn: '− Xarajat',
+          debt_pos_btn: '+ Menga qarzdor',
+          debt_neg_btn: '− Men qarzdor',
+          inc_def: 'Daromad',
+          exp_def: 'Xarajat',
+          debt_pos_def: 'Menga qarzdor',
+          debt_neg_def: 'Men qarzdor',
+          root_budget: 'Barcha kategoriyalar',
+          root_debts: 'Barcha qarzlar',
+          cats_heading: 'Kategoriyalar',
+          subcats_heading: 'Ichki kategoriyalar',
+          entries_heading: 'Yozuvlar',
+          empty_cats: "Kategoriyalar yo'q — «+ Kategoriya» bosing",
+          empty_entries: "Yozuvlar yo'q",
+          new_cat: 'Yangi kategoriya',
+          edit_cat: 'Kategoriyani tahrirlash',
+          inside: 'Ichida: ',
+          cat_ph: 'Kategoriya nomi...',
+          note_ph: 'Yozuv (ixtiyoriy)',
+          cancel: 'Bekor',
+          save: 'Saqlash',
+          del: "O'chirish",
+          del_cat_q: (n) => `«${n}» va ichidagi hammasi o'chirilsinmi?`,
+          del_entry_q: (n) => `«${n}» o'chirilsinmi?`,
+          edit_entry: 'Yozuvni tahrirlash',
+          login: 'Kirish',
+          signup: "Ro'yxat",
+          sync_title: 'Sinxronizatsiya',
+          synced: 'Sinxron',
+          saving: 'Saqlanmoqda...',
+          refresh: 'Yangilash',
+          logout: 'Chiqish',
+          pass_ph: 'Parol (6+)',
+          sum: "so'm",
+          months: ['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek']
+        }
+      };
+
+      // Scope is 'budget' or 'debts'
+      let state = {
+        lang: 'ru',
+        budgetCats: [],   // { id, parentId: null|id, name }
+        transactions: [], // { id, categoryId: null|id, type: 'income'|'expense', title, amount, date }
+        debtCats: [],     // { id, parentId: null|id, name }
+        debtEntries: [],  // { id, categoryId: null|id, type: 'in'|'out', title, amount, date }
+        extra: {}
+      };
+
+      let activeScope = 'budget'; // 'budget' | 'debts'
+      let currentParentId = { budget: null, debts: null };
+
+      // Modal states
+      let editingCatId = null;
+      let editingEntryId = null;
+      let entryKind = 'income'; // budget: 'income'|'expense', debts: 'in'|'out'
+      let typed = '';
+      let confirmFn = null;
+
+      // Supabase
+      let sb = null;
+      let user = null;
+      let authMode = 'login';
+      let syncTimer = null;
+
+      function tr(k, ...a) {
+        const v = (T[state.lang] || T.ru)[k];
+        return typeof v === 'function' ? v(...a) : (v ?? k);
+      }
+
+      function fmt(n) {
+        const num = Math.abs(Number(n) || 0);
+        return num.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ' + tr('sum');
+      }
+
+      function fmtShort(n) {
+        return Math.abs(Number(n) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return '';
+        const p = iso.split('-');
+        if (p.length !== 3) return iso;
+        return `${parseInt(p[2], 10)} ${tr('months')[parseInt(p[1], 10) - 1] || p[1]}`;
+      }
+
+      function todayIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function esc(s) {
+        return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+
+      function genId(prefix) {
+        return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function catsOf(scope) {
+        return scope === 'debts' ? state.debtCats : state.budgetCats;
+      }
+
+      function entriesOf(scope) {
+        return scope === 'debts' ? state.debtEntries : state.transactions;
+      }
+
+      function isPosType(scope, type) {
+        return scope === 'debts' ? type === 'in' : type === 'income';
+      }
+
+      // Recursively gather a category and all descendant category IDs
+      function getSubtreeIds(scope, catId) {
+        const cats = catsOf(scope);
+        const ids = new Set([catId]);
+        let added = true;
+        while (added) {
+          added = false;
+          for (const c of cats) {
+            if (c.parentId && ids.has(c.parentId) && !ids.has(c.id)) {
+              ids.add(c.id);
+              added = true;
+            }
+          }
+        }
+        return ids;
+      }
+
+      // Compute totals for a scope & parentId (recursive!)
+      function computeTotals(scope, parentId) {
+        const entries = entriesOf(scope);
+        let scopeEntries;
+        if (parentId === null) {
+          scopeEntries = entries;
+        } else {
+          const ids = getSubtreeIds(scope, parentId);
+          scopeEntries = entries.filter(e => e.categoryId && ids.has(e.categoryId));
+        }
+        let pos = 0, neg = 0;
+        for (const e of scopeEntries) {
+          const amt = Number(e.amount || 0);
+          if (isPosType(scope, e.type)) pos += amt;
+          else neg += amt;
+        }
+        return { pos, neg, net: pos - neg, count: scopeEntries.length };
+      }
+
+      function buildBreadcrumb(scope, parentId) {
+        const cats = catsOf(scope);
+        const path = [];
+        let cur = parentId;
+        const guard = new Set();
+        while (cur && !guard.has(cur)) {
+          guard.add(cur);
+          const found = cats.find(c => c.id === cur);
+          if (!found) break;
+          path.unshift(found);
+          cur = found.parentId || null;
+        }
+        return path;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('finpotok_budget_v1');
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p.lang === 'uz' || p.lang === 'ru') state.lang = p.lang;
+            if (Array.isArray(p.budgetCats)) state.budgetCats = p.budgetCats;
+            if (Array.isArray(p.transactions)) state.transactions = p.transactions;
+            if (Array.isArray(p.debtCats)) state.debtCats = p.debtCats;
+            if (Array.isArray(p.debtEntries)) state.debtEntries = p.debtEntries;
+            state.extra = p;
+          }
+        } catch (e) {}
+      }
+
+      function buildPayload() {
+        return {
+          ...state.extra,
+          lang: state.lang,
+          budgetCats: state.budgetCats,
+          transactions: state.transactions,
+          debtCats: state.debtCats,
+          debtEntries: state.debtEntries
+        };
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPayload())); } catch (e) {}
+        scheduleSync();
+      }
+
+      function render() {
+        const isDebts = activeScope === 'debts';
+        const parentId = currentParentId[activeScope];
+
+        document.documentElement.lang = state.lang;
+        document.getElementById('brandTitle').textContent = tr('brand');
+        document.getElementById('langBtn').textContent = state.lang.toUpperCase();
+        document.getElementById('tabBudget').textContent = tr('tab_budget');
+        document.getElementById('tabDebts').textContent = tr('tab_debts');
+        document.getElementById('tabBudget').classList.toggle('active', !isDebts);
+        document.getElementById('tabDebts').classList.toggle('active', isDebts);
+
+        document.getElementById('openAddCatBtn').textContent = tr('add_cat');
+        document.getElementById('openAddPosBtn').textContent = isDebts ? tr('debt_pos_btn') : tr('inc_btn');
+        document.getElementById('openAddNegBtn').textContent = isDebts ? tr('debt_neg_btn') : tr('exp_btn');
+        document.getElementById('confirmNo').textContent = tr('cancel');
+        document.getElementById('confirmYes').textContent = tr('del');
+        updateAuthUI();
+
+        // Breadcrumb
+        const bcBar = document.getElementById('breadcrumbBar');
+        const path = buildBreadcrumb(activeScope, parentId);
+        if (path.length === 0) {
+          bcBar.classList.add('hidden');
+        } else {
+          bcBar.classList.remove('hidden');
+          const rootLabel = isDebts ? tr('root_debts') : tr('root_budget');
+          let html = `<button data-nav="root" class="hover:text-[#2E3425] font-semibold cursor-pointer">${esc(rootLabel)}</button>`;
+          path.forEach((node, idx) => {
+            const isLast = idx === path.length - 1;
+            html += `<span class="text-[#B5BCA8]">/</span>`;
+            html += isLast
+              ? `<span class="text-[#2E3425] font-semibold">${esc(node.name)}</span>`
+              : `<button data-nav="${esc(node.id)}" class="hover:text-[#2E3425] font-semibold cursor-pointer">${esc(node.name)}</button>`;
+          });
+          bcBar.innerHTML = html;
+        }
+
+        // Summary totals for current view (recursive inside current category!)
+        const totals = computeTotals(activeScope, parentId);
+        const curCatName = path.length ? path[path.length - 1].name : (isDebts ? tr('debts_total') : tr('balance'));
+        document.getElementById('summaryLabel').textContent = curCatName;
+        document.getElementById('summaryCount').textContent = totals.count;
+        document.getElementById('summaryMain').textContent = (totals.net < 0 ? '−' : '') + fmt(totals.net);
+        document.getElementById('summaryPos').textContent = '+' + fmtShort(totals.pos);
+        document.getElementById('summaryNeg').textContent = '−' + fmtShort(totals.neg);
+
+        // Categories directly inside parentId
+        const allCats = catsOf(activeScope);
+        const childCats = allCats.filter(c => (c.parentId || null) === (parentId || null));
+        document.getElementById('catsHeading').textContent = parentId ? tr('subcats_heading') : tr('cats_heading');
+        document.getElementById('catsCount').textContent = childCats.length;
+
+        const catsList = document.getElementById('categoriesList');
+        if (childCats.length === 0) {
+          catsList.innerHTML = `<div class="py-4 text-center text-xs text-[#9AA18F]">${esc(tr('empty_cats'))}</div>`;
+        } else {
+          catsList.innerHTML = childCats.map(c => {
+            const subTotals = computeTotals(activeScope, c.id);
+            const subCatCount = allCats.filter(x => (x.parentId || null) === c.id).length;
+            const meta = subCatCount > 0 ? `${subCatCount} · ${subTotals.count}` : `${subTotals.count}`;
+            return `
+              <div class="cat-row px-3.5 py-2.5 flex items-center justify-between gap-2 fade-in">
+                <button data-open-cat="${esc(c.id)}" class="flex-1 min-w-0 text-left flex items-center justify-between gap-2 cursor-pointer">
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-[#2E3425] truncate">${esc(c.name)}</div>
+                    <div class="text-[11px] text-[#8E9583] tabular-nums">${meta}</div>
+                  </div>
+                  <div class="text-sm font-semibold tabular-nums shrink-0 ${subTotals.net < 0 ? 'text-[#A86457]' : 'text-[#5C6B45]'}">
+                    ${subTotals.net < 0 ? '−' : (subTotals.net > 0 ? '+' : '')}${fmtShort(subTotals.net)}
+                  </div>
+                </button>
+                <div class="flex items-center gap-0.5 shrink-0 pl-1 border-l border-[#DDE2D2]">
+                  <button data-edit-cat="${esc(c.id)}" class="w-6 h-6 rounded-lg text-[#9AA18F] hover:text-[#5C6B45] hover:bg-[#E7ECE0] text-xs cursor-pointer" aria-label="Edit">✎</button>
+                  <button data-del-cat="${esc(c.id)}" class="w-6 h-6 rounded-lg text-[#9AA18F] hover:text-[#A86457] hover:bg-[#F7F2EF] text-base leading-none cursor-pointer" aria-label="Delete">×</button>
+                </div>
+              </div>`;
+          }).join('');
+        }
+
+        // Entries directly inside current parentId
+        const allEntries = entriesOf(activeScope);
+        const directEntries = allEntries
+          .filter(e => (e.categoryId || null) === (parentId || null))
+          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+
+        document.getElementById('entriesHeading').textContent = tr('entries_heading');
+        document.getElementById('entriesCount').textContent = directEntries.length;
+
+        const entriesList = document.getElementById('entriesList');
+        if (directEntries.length === 0) {
+          entriesList.innerHTML = `<div class="py-5 text-center text-xs text-[#9AA18F]">${esc(tr('empty_entries'))}</div>`;
+        } else {
+          entriesList.innerHTML = directEntries.map(e => {
+            const pos = isPosType(activeScope, e.type);
+            const defName = isDebts ? (pos ? tr('debt_pos_def') : tr('debt_neg_def')) : (pos ? tr('inc_def') : tr('exp_def'));
+            return `
+              <div class="py-2.5 flex items-center justify-between gap-2 fade-in">
+                <div class="min-w-0">
+                  <div class="text-sm font-medium text-[#2E3425] truncate">${esc(e.title || defName)}</div>
+                  <div class="text-[11px] text-[#8E9583]">${fmtDate(e.date)}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-sm font-semibold tabular-nums ${pos ? 'text-[#5C6B45]' : 'text-[#A86457]'}">
+                    ${pos ? '+' : '−'}${fmtShort(e.amount)}
+                  </span>
+                  <button data-edit-entry="${esc(e.id)}" class="w-6 h-6 rounded-lg text-[#9AA18F] hover:text-[#5C6B45] hover:bg-[#EEF1E6] text-xs cursor-pointer" aria-label="Edit">✎</button>
+                  <button data-del-entry="${esc(e.id)}" class="w-6 h-6 rounded-lg text-[#9AA18F] hover:text-[#A86457] hover:bg-[#F7F2EF] text-base leading-none cursor-pointer" aria-label="Delete">×</button>
+                </div>
+              </div>`;
+          }).join('');
+        }
+      }
+
+      // ---- Category Modal ----
+      function openCatModal(editCat = null) {
+        editingCatId = editCat ? editCat.id : null;
+        document.getElementById('catModalTitle').textContent = editCat ? tr('edit_cat') : tr('new_cat');
+        document.getElementById('catNameInput').placeholder = tr('cat_ph');
+        document.getElementById('cancelCatBtn').textContent = tr('cancel');
+        document.getElementById('saveCatBtn').textContent = tr('save');
+        document.getElementById('catNameInput').value = editCat ? editCat.name : '';
+
+        const hint = document.getElementById('catParentHint');
+        const pid = editCat ? editCat.parentId : currentParentId[activeScope];
+        if (pid) {
+          const parent = catsOf(activeScope).find(c => c.id === pid);
+          if (parent) {
+            hint.textContent = tr('inside') + parent.name;
+            hint.classList.remove('hidden');
+          } else hint.classList.add('hidden');
+        } else {
+          hint.classList.add('hidden');
+        }
+
+        document.getElementById('catModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('catNameInput').focus(), 40);
+      }
+
+      function closeCatModal() {
+        document.getElementById('catModal').classList.add('hidden');
+        editingCatId = null;
+      }
+
+      document.getElementById('catForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('catNameInput').value.trim();
+        if (!name) return;
+        const cats = catsOf(activeScope);
+        if (editingCatId) {
+          const found = cats.find(c => c.id === editingCatId);
+          if (found) found.name = name;
+        } else {
+          cats.push({
+            id: genId(activeScope === 'debts' ? 'dc' : 'bc'),
+            parentId: currentParentId[activeScope] || null,
+            name
+          });
+        }
+        saveState();
+        closeCatModal();
+        render();
+      });
+
+      // ---- Entry Calculator Modal ----
+      function renderEntryDisplay() {
+        document.getElementById('entryDisplay').textContent = typed ? Number(typed).toLocaleString('ru-RU') : '0';
+      }
+
+      function openEntryModal(kind, editItem = null) {
+        const isDebts = activeScope === 'debts';
+        editingEntryId = editItem ? editItem.id : null;
+        entryKind = editItem ? editItem.type : kind;
+        typed = editItem ? String(editItem.amount) : '';
+        document.getElementById('entryNoteInput').value = editItem ? (editItem.title || '') : '';
+        document.getElementById('entryNoteInput').placeholder = tr('note_ph');
+        document.getElementById('cancelEntryBtn').textContent = tr('cancel');
+        document.getElementById('saveEntryBtn').textContent = tr('save');
+
+        const pos = isPosType(activeScope, entryKind);
+        document.getElementById('entryModalTitle').textContent = editItem
+          ? tr('edit_entry')
+          : (isDebts ? (pos ? tr('debt_pos_btn') : tr('debt_neg_btn')) : (pos ? tr('inc_btn') : tr('exp_btn')));
+        document.getElementById('saveEntryBtn').className = `${pos ? 'btn-olive' : 'btn-terra'} py-2.5 text-xs`;
+
+        renderEntryDisplay();
+        document.getElementById('entryModal').classList.remove('hidden');
+      }
+
+      function closeEntryModal() {
+        document.getElementById('entryModal').classList.add('hidden');
+        editingEntryId = null;
+        typed = '';
+      }
+
+      document.getElementById('modalKeypad').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-k]');
+        if (!btn) return;
+        const k = btn.dataset.k;
+        if (k === 'back') typed = typed.slice(0, -1);
+        else if (typed.length < 11) {
+          if (k === '000' && !typed) return;
+          typed = typed === '0' ? (k === '000' ? '0' : k) : typed + k;
+        }
+        renderEntryDisplay();
+      });
+
+      document.getElementById('entryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amount = Number(typed);
+        if (!(amount > 0)) return;
+        const isDebts = activeScope === 'debts';
+        const pos = isPosType(activeScope, entryKind);
+        const defName = isDebts ? (pos ? tr('debt_pos_def') : tr('debt_neg_def')) : (pos ? tr('inc_def') : tr('exp_def'));
+        const title = document.getElementById('entryNoteInput').value.trim() || defName;
+        const entries = entriesOf(activeScope);
+
+        if (editingEntryId) {
+          const found = entries.find(x => x.id === editingEntryId);
+          if (found) {
+            found.amount = amount;
+            found.title = title;
+          }
+        } else {
+          entries.unshift({
+            id: genId(isDebts ? 'de' : 'be'),
+            categoryId: currentParentId[activeScope] || null,
+            type: entryKind,
+            title,
+            amount,
+            date: todayIso()
+          });
+        }
+        saveState();
+        closeEntryModal();
+        render();
+      });
+
+      // ---- Confirm Modal ----
+      function openConfirm(text, fn) {
+        document.getElementById('confirmText').textContent = text;
+        confirmFn = fn;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        confirmFn = null;
+      }
+
+      // ---- Events ----
+      document.getElementById('tabBudget').addEventListener('click', () => { activeScope = 'budget'; render(); });
+      document.getElementById('tabDebts').addEventListener('click', () => { activeScope = 'debts'; render(); });
+
+      document.getElementById('openAddCatBtn').addEventListener('click', () => openCatModal());
+      document.getElementById('openAddPosBtn').addEventListener('click', () => openEntryModal(activeScope === 'debts' ? 'in' : 'income'));
+      document.getElementById('openAddNegBtn').addEventListener('click', () => openEntryModal(activeScope === 'debts' ? 'out' : 'expense'));
+
+      document.getElementById('closeCatModal').addEventListener('click', closeCatModal);
+      document.getElementById('cancelCatBtn').addEventListener('click', closeCatModal);
+      document.getElementById('closeEntryModal').addEventListener('click', closeEntryModal);
+      document.getElementById('cancelEntryBtn').addEventListener('click', closeEntryModal);
+      document.getElementById('confirmNo').addEventListener('click', closeConfirm);
+      document.getElementById('confirmYes').addEventListener('click', () => {
+        const f = confirmFn;
+        closeConfirm();
+        if (f) f();
+      });
+
+      document.getElementById('breadcrumbBar').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-nav]');
+        if (!b) return;
+        currentParentId[activeScope] = b.dataset.nav === 'root' ? null : b.dataset.nav;
+        render();
+      });
+
+      document.getElementById('categoriesList').addEventListener('click', (e) => {
+        const openBtn = e.target.closest('[data-open-cat]');
+        if (openBtn) {
+          currentParentId[activeScope] = openBtn.dataset.openCat;
+          render();
+          return;
+        }
+        const editBtn = e.target.closest('[data-edit-cat]');
+        if (editBtn) {
+          const cat = catsOf(activeScope).find(c => c.id === editBtn.dataset.editCat);
+          if (cat) openCatModal(cat);
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-cat]');
+        if (delBtn) {
+          const cid = delBtn.dataset.delCat;
+          const cat = catsOf(activeScope).find(c => c.id === cid);
+          if (!cat) return;
+          openConfirm(tr('del_cat_q', cat.name), () => {
+            const ids = getSubtreeIds(activeScope, cid);
+            if (activeScope === 'debts') {
+              state.debtCats = state.debtCats.filter(c => !ids.has(c.id));
+              state.debtEntries = state.debtEntries.filter(en => !en.categoryId || !ids.has(en.categoryId));
+            } else {
+              state.budgetCats = state.budgetCats.filter(c => !ids.has(c.id));
+              state.transactions = state.transactions.filter(en => !en.categoryId || !ids.has(en.categoryId));
+            }
+            if (ids.has(currentParentId[activeScope])) currentParentId[activeScope] = null;
+            saveState();
+            render();
+          });
+        }
+      });
+
+      document.getElementById('entriesList').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-entry]');
+        if (editBtn) {
+          const item = entriesOf(activeScope).find(x => x.id === editBtn.dataset.editEntry);
+          if (item) openEntryModal(item.type, item);
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-entry]');
+        if (delBtn) {
+          const eid = delBtn.dataset.delEntry;
+          const item = entriesOf(activeScope).find(x => x.id === eid);
+          if (!item) return;
+          openConfirm(tr('del_entry_q', item.title), () => {
+            if (activeScope === 'debts') state.debtEntries = state.debtEntries.filter(x => x.id !== eid);
+            else state.transactions = state.transactions.filter(x => x.id !== eid);
+            saveState();
+            render();
+          });
+        }
+      });
+
+      document.getElementById('langBtn').addEventListener('click', () => {
+        state.lang = state.lang === 'ru' ? 'uz' : 'ru';
+        saveState();
+        render();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const entryOpen = !document.getElementById('entryModal').classList.contains('hidden');
+        const tag = (e.target && e.target.tagName) || '';
+        if (entryOpen && tag !== 'INPUT') {
+          if (e.key >= '0' && e.key <= '9' && typed.length < 11) {
+            typed = typed === '0' ? e.key : typed + e.key;
+            renderEntryDisplay();
+          } else if (e.key === 'Backspace') {
+            typed = typed.slice(0, -1);
+            renderEntryDisplay();
+          }
+        }
+        if (e.key === 'Escape') {
+          closeCatModal();
+          closeEntryModal();
+          closeConfirm();
+          document.getElementById('authModal').classList.add('hidden');
+        }
+      });
+
+      // ---- Supabase Sync ----
+      function updateAuthUI() {
+        document.getElementById('authTitle').textContent = tr('sync_title');
+        document.getElementById('authTabLogin').textContent = tr('login');
+        document.getElementById('authTabSignup').textContent = tr('signup');
+        document.getElementById('authPass').placeholder = tr('pass_ph');
+        document.getElementById('authSubmitBtn').textContent = authMode === 'login' ? tr('login') : tr('signup');
+        document.getElementById('syncBtn').textContent = tr('refresh');
+        document.getElementById('logoutBtn').textContent = tr('logout');
+        document.getElementById('authTabLogin').classList.toggle('active', authMode === 'login');
+        document.getElementById('authTabSignup').classList.toggle('active', authMode === 'signup');
+
+        if (user) {
+          document.getElementById('authDot').className = 'w-1.5 h-1.5 rounded-full bg-[#7D8C63]';
+          document.getElementById('authLabel').textContent = 'OK';
+          document.getElementById('authOutView').classList.add('hidden');
+          document.getElementById('authInView').classList.remove('hidden');
+          document.getElementById('authUserEmail').textContent = user.email || '';
+        } else {
+          document.getElementById('authDot').className = 'w-1.5 h-1.5 rounded-full bg-[#B9C2AA]';
+          document.getElementById('authLabel').textContent = tr('login');
+          document.getElementById('authOutView').classList.remove('hidden');
+          document.getElementById('authInView').classList.add('hidden');
+        }
+      }
+
+      async function pushCloud() {
+        if (!sb || !user) return;
+        document.getElementById('authStatus').textContent = tr('saving');
+        try {
+          const { error } = await sb.from('user_budgets').upsert({
+            user_id: user.id,
+            data: buildPayload(),
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'user_id' });
+          if (!error) document.getElementById('authStatus').textContent = tr('synced');
+        } catch (e) {}
+      }
+
+      async function pullCloud() {
+        if (!sb || !user) return;
+        try {
+          const { data, error } = await sb.from('user_budgets').select('data').eq('user_id', user.id).maybeSingle();
+          if (error) return;
+          if (data && data.data && typeof data.data === 'object') {
+            const p = data.data;
+            if (Array.isArray(p.budgetCats)) state.budgetCats = p.budgetCats;
+            if (Array.isArray(p.transactions)) state.transactions = p.transactions;
+            if (Array.isArray(p.debtCats)) state.debtCats = p.debtCats;
+            if (Array.isArray(p.debtEntries)) state.debtEntries = p.debtEntries;
+            if (p.lang === 'uz' || p.lang === 'ru') state.lang = p.lang;
+            state.extra = p;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(buildPayload())); } catch (e) {}
+            render();
+          } else {
+            await pushCloud();
+          }
+          document.getElementById('authStatus').textContent = tr('synced');
+        } catch (e) {}
+      }
+
+      function scheduleSync() {
+        if (!sb || !user) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(pushCloud, 400);
+      }
+
+      document.getElementById('authBtn').addEventListener('click', () => {
+        document.getElementById('authMsg').classList.add('hidden');
+        updateAuthUI();
+        document.getElementById('authModal').classList.remove('hidden');
+      });
+      document.getElementById('closeAuthModal').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
+      document.getElementById('authTabLogin').addEventListener('click', () => { authMode = 'login'; updateAuthUI(); });
+      document.getElementById('authTabSignup').addEventListener('click', () => { authMode = 'signup'; updateAuthUI(); });
+
+      document.getElementById('authForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb) return;
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPass').value;
+        const msg = document.getElementById('authMsg');
+        msg.classList.add('hidden');
+        try {
+          if (authMode === 'login') {
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            user = data.user;
+            updateAuthUI();
+            await pullCloud();
+          } else {
+            const { data, error } = await sb.auth.signUp({ email, password });
+            if (error) throw error;
+            if (data.session && data.user) {
+              user = data.user;
+              updateAuthUI();
+              await pushCloud();
+            } else {
+              msg.textContent = 'Check email!';
+              msg.className = 'text-[11px] font-medium p-2 rounded-lg bg-[#EEF1E6] text-[#2E3425]';
+            }
+          }
+        } catch (err) {
+          msg.textContent = err.message || 'Error';
+          msg.className = 'text-[11px] font-medium p-2 rounded-lg bg-[#F7F2EF] text-[#A86457]';
+        }
+      });
+
+      document.getElementById('syncBtn').addEventListener('click', pullCloud);
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
+        user = null;
+        updateAuthUI();
+      });
+
+      async function initSb() {
+        try {
+          if (window.supabase && typeof window.supabase.createClient === 'function') {
+            sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            const { data } = await sb.auth.getSession();
+            if (data && data.session && data.session.user) {
+              user = data.session.user;
+              updateAuthUI();
+              await pullCloud();
+            }
+          }
+        } catch (e) {}
+      }
+
+      loadState();
+      render();
+      initSb();
+    })();
+  </script>
+</body>
+</html>
